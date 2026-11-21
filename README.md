@@ -54,6 +54,10 @@ view (the sheet is cropped at the right and bottom).
 
 ### Saved quotes, ready to order
 
+**These saved quotes are out of date.** Since they were made, J11 became a JST-XH connector and the
+buck regulator U4 was changed to the in-stock AP63201WU-7 (20 Nov 2026). Re-upload the current
+Gerbers, BOM and CPL (steps below) before ordering.
+
 Both boards are already set up on JLCPCB with Gerbers, BOM, CPL, options and corrected part
 rotations, and sit in the cart. The links only open while you're signed in to the JLCPCB
 account that made them. Anyone else gets a sign-in page or "not found".
