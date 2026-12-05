@@ -78,7 +78,7 @@ in [docs/setup.md](docs/setup.md#1-everything-to-buy). In short:
 
 ```
 python tools/gen_sch.py     # schematic from tools/design.py
-python tools/route.py <freerouting.jar>   # place, autoroute, pour
+python tools/route.py <freerouting.jar> [passes]   # place, autoroute, pour (current board: Freerouting 1.9.0, 60 passes)
 python tools/gen_fab.py     # BOM, CPL, Gerbers, renders
 python tools/gen_case.py    # case STLs (needs: pip install manifold3d numpy pillow matplotlib)
 python hub/test_hub.py      # hub against a simulated node (needs: pip install python-can)

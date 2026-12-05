@@ -12,7 +12,7 @@ assembly. Order page: [jlcpcb.com](https://jlcpcb.com/). JLC supplies and places
 
 | What | Per board | Notes |
 |---|---|---|
-| Parts JLC places (41 part types) | $10.00 | 19 of them are "extended" parts, about $3 each per order |
+| Parts JLC places (42 part types) | $9.78 | 19 of them are "extended" parts, about $3 each per order |
 | Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 60 A fuse) |
 
 ## 2. Hand-solder parts for the board
@@ -23,16 +23,16 @@ JLC's standard assembly does not place these through-hole parts. Add them to an
 | Ref | Part | Qty per board | Each | Buy |
 |---|---|---|---|---|
 | J7 | 2.54mm header 1x3 | 1 | $0.02 | [Amazon](https://www.amazon.com/s?k=2.54mm+male+pin+header+strip) |
-| J9 | Connfly DS1128-09-S8B8X | 1 | $0.56 | [C86578](https://www.lcsc.com/search?q=C86578) |
-| J10 | Connfly DS1128-09-S8B8X | 1 | $0.56 | [C86578](https://www.lcsc.com/search?q=C86578) |
+| J9 | Connfly DS1128-09-S8B8X | 1 | $0.55 | [C86578](https://www.lcsc.com/search?q=C86578) |
+| J10 | Connfly DS1128-09-S8B8X | 1 | $0.55 | [C86578](https://www.lcsc.com/search?q=C86578) |
 | J11 | XH-6A (optional) | 1 | $0.02 | [C5663](https://www.lcsc.com/search?q=C5663) |
 | J13 | XH-2A | 1 | $0.01 | [C20079](https://www.lcsc.com/search?q=C20079) |
 | JP1 | 2.54mm header 1x2 + jumper cap | 1 | $0.02 | [Amazon](https://www.amazon.com/s?k=2.54mm+male+pin+header+strip) |
-| K1 | Omron G2RL-1-E-DC12 | 1 | $1.57 | [C58243](https://www.lcsc.com/search?q=C58243) |
-| Q1 | Infineon IRLB3034PBF | 1 | $1.02 | [C144151](https://www.lcsc.com/search?q=C144151) or [Digi-Key](https://www.digikey.com/en/products/result?keywords=IRLB3034PBF) (buy genuine Infineon) |
+| K1 | Omron G2RL-1-E-DC12 | 1 | $2.31 | [C58243](https://www.lcsc.com/search?q=C58243) |
+| Q1 | Infineon IRLB3034PBF | 1 | $1.16 | [C144151](https://www.lcsc.com/search?q=C144151) or [Digi-Key](https://www.digikey.com/en/products/result?keywords=IRLB3034PBF) (buy genuine Infineon) |
 | JP1 cap | 2.54 mm jumper cap, for the last node on the CAN chain only | 1 per system | $0.05 | [Amazon](https://www.amazon.com/s?k=2.54mm+jumper+cap) |
 
-Hand-solder parts total: **$3.78 per board**.
+Hand-solder parts total: **$4.64 per board**.
 
 ## 3. Off-board parts, per node
 
@@ -86,6 +86,6 @@ Not needed. Add to any node later to make results follow each battery instead of
 ## 5. What it adds up to
 
 Per node, parts only (board parts + hand-solder parts + off-board parts above, not counting what you
-already have): **about $30–41**. On top of that the JLCPCB order carries fixed costs that are shared
+already have): **about $31–42**. On top of that the JLCPCB order carries fixed costs that are shared
 across the batch: bare boards, assembly setup, the extended-part fees and shipping, roughly $120–170 for
 ten boards. The hub is about $45–60 with a Pi Zero 2 W.

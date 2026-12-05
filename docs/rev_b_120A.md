@@ -1,8 +1,9 @@
 # Rev B: 120 A pulse load
 
 Rev B raises the test pulse from about 12 A to about 105–125 A (depending on the load bank), so
-the battery is measured at a current close to what a robot actually draws. The logic, CAN,
-USB and supply sections are the same as rev A (`main` branch). Only the high-current path changed.
+the battery is measured at a current close to what a robot actually draws. The logic, CAN
+and USB sections are the same as rev A (`main` branch). Apart from the high-current path, the only
+change is the 3.3 V buck (U4), because the original part went out of stock (see the table).
 
 Nothing here has been built. The numbers below are calculations from datasheet-level figures I
 could look up; the items in "Check before trusting it" are the ones I could not verify.
@@ -22,6 +23,7 @@ could look up; the items in "Check before trusting it" are the ones I could not 
 | MOSFET position | mid-board, return through the ground pour | next to the BATT− lug, 5 mm return path |
 | BATT+ connection | M4 pad | M5 stud shared with the fuse |
 | Battery / load wire | 10 AWG / 14 AWG | 6–8 AWG / 8 AWG |
+| 3.3 V buck U4 | AP63203WU-7, fixed 3.3 V, 3.8–32 V in | TI LMR51430YFDDCR (C5219261), 4.5–36 V in, set to 3.33 V by R28/R29 (100 k / 22 k); same footprint |
 
 ## How the current flows
 
@@ -46,8 +48,8 @@ battery, 0.5 mΩ shunt, ~1 mΩ fuse, ~2 mΩ MOSFET and ~4 mΩ of leads and conta
 - 2 × 0.2 Ω (0.100 Ω): 12.7 V / 0.120 Ω ≈ **106 A**
 - 3 × 0.25 Ω (0.083 Ω): 12.7 V / 0.103 Ω ≈ **123 A**
 
-A weak 40 mΩ battery gives about 85 A and sags to roughly 9 V at its terminals, which the buck
-converter (3.8 V minimum) rides through.
+A weak 40 mΩ battery gives about 85 A and sags to roughly 9 V at its terminals. After the SS34
+that leaves the buck about 8.5 V, well above its 4.5 V minimum, so the logic rides through.
 
 **Pulse energy.** 110 A × 11 V × 0.1 s ≈ 120 J per test, almost all of it in the load bank. If
 firmware hangs with the pin high, the hardware one-shot still ends the pulse at ~220 ms (≈ 270 J).
@@ -93,9 +95,13 @@ it does, the load bank is absorbing over 1 kW.
    current.
 4. **Fuse height.** The fuse body is thicker than its blades, so each stud needs an M5 nut under
    the fuse as a spacer (bolt from below, nut, fuse, ring terminal, washer, lock nut).
-5. **First power-up.** Do the first pulses with a current clamp or scope on the load lead and a
+5. **USB-only power.** On the bench, USB feeds the buck through D5, which leaves it about
+   4.6 V. The LMR51430 normally starts at 3.9 V, but its guaranteed start voltage is 4.5 V, so a
+   weak USB port could keep it from starting. If the node won't come up on USB alone, use a
+   powered hub or connect a 12 V supply.
+6. **First power-up.** Do the first pulses with a current clamp or scope on the load lead and a
    bench supply or a known-good battery, and feel the load bank, fuse and MOSFET for warmth.
-6. **MOSFET legs.** The copper around the MOSFET is not the limit: simulated on the real pours, the whole
+7. **MOSFET legs.** The copper around the MOSFET is not the limit: simulated on the real pours, the whole
    board's copper dissipates about 7.5 W during a 106 A pulse (0.75 J per pulse), which warms it by
    roughly 2 °C, and the short neck at the drain pin stays within a fraction of a degree of the copper
    around it. The narrowest conductor is the MOSFET's own drain and source legs, which I estimate warm

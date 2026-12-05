@@ -43,8 +43,11 @@ PL = {
     "R15": (37, 58.5, 0), "R16": (41, 58.5, 0), "TH1": (28.2, 18.6, 0), "R24": (31.4, 18.6, 0), "C17": (34.6, 18.6, 0),
     # supply
     "D4": (64.4, 32.5, 90), "D5": (32.5, 72.5, 90),
-    "C4": (75, 38, 90), "C5": (78, 38, 90), "U4": (82, 38.5, 0), "C6": (82, 42, 0),
-    "L1": (87.5, 40, 0), "C7": (92, 38, 90), "C8": (95, 38, 90),
+    # buck (LMR51430, TI layout example turned 180 deg): VIN/SW/GND pins face L1, C5 hugs VIN and GND,
+    # FB divider R28/R29 on the quiet side next to FB, boot cap C6 under the IC
+    "C4": (75, 38, 90), "C5": (82, 37.2, 180), "U4": (82, 40.3, 180), "C6": (81.6, 43.5, 0),
+    "R28": (78.0, 37.75, 180), "R29": (78.0, 39.35, 180),
+    "L1": (87.5, 40.3, 0), "C7": (92, 38, 90), "C8": (95, 38, 90),
     # MCU
     "U1": (15, 57, 0), "C13": (28, 44, 0), "C14": (28, 46.5, 0), "R17": (28, 49, 0), "C12": (28, 51, 0),
     "SW1": (30, 56, 90), "SW2": (30, 64, 90),
@@ -242,6 +245,9 @@ def build(gnd_zones=True):
     if gnd_zones:
         add_zones(b, net, gnd=True)
     kelvin(b, nets)
+    buck(b, nets)
+    jx, jy = padxy(b, "J11", "2")      # J11 GND pin: a via of its own keeps both thermal spokes on a live pour
+    via(b, nets, "GND", jx - 1.6, jy, d=0.7, drill=0.3)
     stitch(b, nets)
     silk(b)
     return b, nets
@@ -299,6 +305,46 @@ def kelvin(b, nets):
     bx, by = padpos(b, "R5", "VNODE")
     track(b, nets, "VBAT_F", [(sx1 + 0.45, sy + 0.8), (sx1 + 0.45, sy + 2.2), (ax, sy + 3.2), (ax, ay)])
     track(b, nets, "VNODE", [(sx2 - 0.45, sy + 0.8), (sx2 - 0.45, sy + 2.2), (bx, sy + 3.2), (bx, by)])
+
+
+def padxy(b, ref, num):
+    for pd in b.FindFootprintByReference(ref).Pads():
+        if pd.GetNumber() == num:
+            return ToMM(pd.GetPosition().x) - OX, ToMM(pd.GetPosition().y) - OY
+    raise KeyError((ref, num))
+
+
+def via(b, nets, netname, x, y, d=0.8, drill=0.4):
+    v = pcbnew.PCB_VIA(b)
+    v.SetPosition(pt(x, y)); v.SetWidth(pcbnew.F_Cu, FromMM(d)); v.SetDrill(FromMM(drill))
+    v.SetNet(nets[netname]); v.SetLayerPair(pcbnew.F_Cu, pcbnew.B_Cu); v.SetLocked(True)
+    b.Add(v)
+
+
+def buck(b, nets):
+    """Hot loop of the 3V3 buck, drawn by hand (TI layout example, Figure 9-10): C5 straight onto VIN,
+    SW straight onto L1, and the GND pin and C5's ground end each dropped to the bottom ground plane
+    through their own vias. EN is tied to VIN, so the EN-VIN link runs between the pin rows and EN
+    carries on left under R29 to C4, which is where the supply from D4 arrives."""
+    vx, vy = padxy(b, "U4", "3")         # VIN
+    ex, ey = padxy(b, "U4", "5")         # EN
+    sx, sy = padxy(b, "U4", "2")         # SW
+    gx, gy = padxy(b, "U4", "1")         # GND
+    cx, cy = padxy(b, "C5", "1")         # C5 VIN end
+    kx, ky = padxy(b, "C5", "2")         # C5 GND end
+    lx, ly = padxy(b, "L1", "1")         # L1 SW end
+    ix, iy = padxy(b, "C4", "1")         # C4 VIN end
+    ux = PL["U4"][0]                     # centre line between the two pin rows
+    track(b, nets, "VIN_PROT", [(cx, cy), (cx, vy)], w=0.6)
+    track(b, nets, "VIN_PROT", [(ex, ey), (ux, ey), (ux, vy), (vx, vy)], w=0.3)
+    track(b, nets, "VIN_PROT", [(ex, ey), (ix + 1.0, ey), (ix + 0.3, iy)], w=0.4)
+    track(b, nets, "BUCK_SW", [(sx, sy), (lx, ly)], w=0.6)
+    track(b, nets, "GND", [(gx, gy), (gx + 1.0, gy)], w=0.6)
+    via(b, nets, "GND", gx + 1.0, gy)
+    track(b, nets, "GND", [(gx, gy), (gx, gy + 0.95)], w=0.6)
+    via(b, nets, "GND", gx, gy + 0.95)
+    track(b, nets, "GND", [(kx, ky), (kx, ky - 1.5)], w=0.6)
+    via(b, nets, "GND", kx, ky - 1.5)
 
 
 def inside(poly, x, y):

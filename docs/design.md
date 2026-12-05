@@ -13,7 +13,7 @@ All stock figures were read live from JLCPCB's parts library on 2026-11-14 (`too
 | 1 | TI INA228 | **INA226AIDGSR fitted**, INA228AIDGSR is a drop-in on the same footprint | INA228 stock is **0 at both JLCPCB and LCSC** today. KiCad's own INA228 symbol is derived from INA226 (same VSSOP-10 pinout). INA226 still meets ±0.5 mΩ — see §5. |
 | 2 | Relay ≥ 30 A automotive | **Omron G2RL-1-E-DC12, 16 A SPDT** | Charger path carries 6 A (≤ 10 A pass-through). 16 A is ample, the part is in stock (900), and KiCad ships the exact Omron footprint. The fuse is sized to protect it (next row). |
 | 3 | 30 A blade fuse | 30 A-rated **holder**, fit a **15 A ATO fuse** | Littelfuse FLR holder is rated 22.5 A continuous / 30 A max fuse. Nothing in the node needs more than 12.5 A; a 15 A fuse protects the 16 A relay contacts and the copper. |
-| 4 | SMBJ18A | **SMBJ20A** (same SMB footprint) | "Survive 20 V" conflicts with SMBJ18A, whose breakdown starts at 20.0 V. SMBJ20A: standoff 20 V, clamp 32.4 V; the buck is rated 32 V. |
+| 4 | SMBJ18A | **SMBJ20A** (same SMB footprint) | "Survive 20 V" conflicts with SMBJ18A, whose breakdown starts at 20.0 V. SMBJ20A: standoff 20 V, clamp 32.4 V; the buck is rated 36 V (38 V absolute maximum). |
 | 5 | Prefer JLC "basic" parts | 22 of 42 distinct LCSC parts are basic | The ICs, connectors and relay only exist as extended parts. 14 of the 20 extended parts are SMT (each adds a one-off JLC feeder fee); the other 6 are hand-soldered through-hole. |
 | 6 | IPC-2152 calc | IPC-2221B closed-form used | IPC-2152 is chart-based with no formula; 2221B is the conservative of the two for boards with adjacent pours. |
 
@@ -49,7 +49,7 @@ All stock figures were read live from JLCPCB's parts library on 2026-11-14 (`too
 | HW timeout | SN74LVC1G123DCTR one-shot | C123302 | 7 497 | Retriggerable monostable gates the driver; see §4.4. |
 | Charger disconnect | Omron G2RL-1-E-DC12 on the **NC** contact | C58243 | 900 | **Relay over back-to-back MOSFETs**: de-energised = charger connected with zero firmware involvement, true isolation, no leakage, nothing to latch up when the charger voltage is above/below the battery. Coil only powered during a test (~35 s). |
 | Relay driver | AO3400A + 1N4148W flyback | C20917 / C81598 | 1 M+ | Basic parts. |
-| Buck | AP63203WU-7, fixed 3.3 V, 3.8–32 V in | C780769 | 5 483 | No feedback divider, 32 V rating covers the TVS clamp. |
+| Buck | TI LMR51430YFDDCR, 4.5–36 V in, 1.1 MHz forced PWM, adjustable | C5219261 | 14 722 (2026-12-05) | Replaces AP63203WU-7 (C780769), which had 0 stock on 2026-12-05. Same TSOT-23-6 (DDC) footprint. R28 / R29 = 100 k / 22 k, both basic parts (C25803 / C31850), set 0.6 V × (1 + 100/22) = 3.33 V. EN is tied to VIN, so there is no UVLO divider. The 36 V rating covers the TVS clamp. L1 stays at 4.7 µH: ripple is 0.40–0.57 A between 9 and 32 V in, against a 0.5 A load. C4/C5 (2 × 10 µF) are the input caps, C7/C8 (2 × 22 µF) the output caps, C6 (100 nF) the boot cap. |
 | Protection | SMBJ20A, SS34 (reverse polarity), USBLC6-2SC6, PESD2CAN | C151922 / C8678 / C7519 / C2687131 | all > 40 k | SS34 in series with the logic supply only — the power path stays diode-free. |
 | Fuse holder | Littelfuse 178.6165.0002 | C207061 | 1 311 | Exact KiCad library footprint. |
 | Power terminals | 6× M4 plated lug pads with via rings | — | — | Bolt a 10 AWG ring lug straight to the board (M4 screw + nut). No connector to source; current limit is the copper, not a terminal block. |
