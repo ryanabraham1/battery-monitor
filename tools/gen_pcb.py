@@ -43,11 +43,12 @@ PL = {
     "R15": (37, 58.5, 0), "R16": (41, 58.5, 0), "TH1": (28.2, 18.6, 0), "R24": (31.4, 18.6, 0), "C17": (34.6, 18.6, 0),
     # supply
     "D4": (64.4, 32.5, 90), "D5": (32.5, 72.5, 90),
-    # buck (LMR51430, TI layout example turned 180 deg): VIN/SW/GND pins face L1, C5 hugs VIN and GND,
-    # FB divider R28/R29 on the quiet side next to FB, boot cap C6 under the IC
-    "C4": (75, 38, 90), "C5": (82, 37.2, 180), "U4": (82, 40.3, 180), "C6": (81.6, 43.5, 0),
-    "R28": (78.0, 37.75, 180), "R29": (78.0, 39.35, 180),
-    "L1": (87.5, 40.3, 0), "C7": (92, 38, 90), "C8": (95, 38, 90),
+    # buck (LMR51430): the input caps C19 (100 nF) and C5 (10 uF) sit side by side right at the VIN and GND
+    # pins and straddle the SW track, so the hot loop closes on the top layer. L1 follows, then C7/C8.
+    # FB divider R28/R29 on the quiet side next to FB, boot cap C6 below the input caps.
+    "C4": (75, 38, 90), "U4": (82, 40.3, 180), "C19": (84.85, 40.3, 270), "C5": (86.8, 40.3, 270),
+    "C6": (84.3, 43.6, 0), "R28": (78.0, 37.75, 180), "R29": (78.0, 39.35, 180),
+    "L1": (90.4, 40.3, 0), "C7": (93.8, 38, 90), "C8": (95.9, 38, 90),
     # MCU
     "U1": (15, 57, 0), "C13": (28, 44, 0), "C14": (28, 46.5, 0), "R17": (28, 49, 0), "C12": (28, 51, 0),
     "SW1": (30, 56, 90), "SW2": (30, 64, 90),
@@ -86,6 +87,9 @@ ZONES = [
 KEEPOUTS = [(5, 4, 20.5, 16), (23.6, 4, 44, 16), (47.2, 4, 62, 16), (62, 8.8, 79.5, 13.2), (54.8, 16, 62, 29),
             (36, 22, 47.2, 29), (36, 29, 46.5, 32.5), (36.6, 17, 40.6, 22), (67.5, 14.2, 83.4, 21.6), (84.6, 7, 97, 22),
             (5.5, 21.5, 18.2, 32.5), (62, 13.2, 66.8, 19.2), (58.5, 28.4, 67, 31.4)]
+
+# bottom layer only: no tracks under the buck, so its ground plane stays in one piece; (x0, y0, x1, y1)
+B_KEEPOUTS = [(76.2, 36.0, 97.6, 42.7), (79.5, 42.7, 88.0, 44.5)]
 
 NETCLASS = {
     "Power": ["VIN_PROT", "VDRV", "VDRV_IN", "RLY_N", "GATE", "DRV_OUT", "BUCK_SW", "BUCK_BST"],
@@ -225,8 +229,10 @@ def build(gnd_zones=True):
         raise SystemExit("symbol pins without footprint pads: %s" % missing)
 
     add_zones(b, net, gnd=False)
-    for i, (x0, y0, x1, y1) in enumerate(KEEPOUTS):
-        for L in (pcbnew.F_Cu, pcbnew.B_Cu):
+    areas = [("HC_keepout_%d" % i, r, (pcbnew.F_Cu, pcbnew.B_Cu)) for i, r in enumerate(KEEPOUTS)]
+    areas += [("buck_keepout_%d" % i, r, (pcbnew.B_Cu,)) for i, r in enumerate(B_KEEPOUTS)]
+    for name, (x0, y0, x1, y1), layers in areas:
+        for L in layers:
             z = pcbnew.ZONE(b)
             z.SetIsRuleArea(True)
             z.SetLayer(L)
@@ -240,7 +246,7 @@ def build(gnd_zones=True):
             for (x, y) in [(x0, y0), (x1, y0), (x1, y1), (x0, y1)]:
                 ol.Append(pt(x, y))
             ol.Outline(0).SetClosed(True)
-            z.SetZoneName("HC_keepout_%d" % i)
+            z.SetZoneName(name)
             b.Add(z)
     if gnd_zones:
         add_zones(b, net, gnd=True)
@@ -322,29 +328,49 @@ def via(b, nets, netname, x, y, d=0.8, drill=0.4):
 
 
 def buck(b, nets):
-    """Hot loop of the 3V3 buck, drawn by hand (TI layout example, Figure 9-10): C5 straight onto VIN,
-    SW straight onto L1, and the GND pin and C5's ground end each dropped to the bottom ground plane
-    through their own vias. EN is tied to VIN, so the EN-VIN link runs between the pin rows and EN
-    carries on left under R29 to C4, which is where the supply from D4 arrives."""
+    """The 3V3 buck, drawn by hand. C19 and C5 sit directly on the VIN and GND pins with the SW track
+    passing between their pads, so the hot loop is a few millimetres of top copper. SW then runs
+    straight into L1, and L1 into C7/C8. The ground pocket this encloses drops to the bottom plane
+    through three vias, and the bottom layer under the buck is kept free of tracks (B_KEEPOUTS).
+    EN is tied to VIN by a link between the pin rows and carries on left to C4, which is where the
+    supply from D4 arrives. The boot cap C6 reaches SW at L1's pad."""
     vx, vy = padxy(b, "U4", "3")         # VIN
     ex, ey = padxy(b, "U4", "5")         # EN
     sx, sy = padxy(b, "U4", "2")         # SW
     gx, gy = padxy(b, "U4", "1")         # GND
+    bx, by = padxy(b, "U4", "6")         # CB
+    hx, _ = padxy(b, "C19", "1")         # 100 nF, VIN end above the SW track, GND end below it
     cx, cy = padxy(b, "C5", "1")         # C5 VIN end
     kx, ky = padxy(b, "C5", "2")         # C5 GND end
     lx, ly = padxy(b, "L1", "1")         # L1 SW end
+    ox, oy = padxy(b, "L1", "2")         # L1 3V3 end
     ix, iy = padxy(b, "C4", "1")         # C4 VIN end
+    p1x, p1y = padxy(b, "C6", "1")       # boot cap, CB end
+    p2x, p2y = padxy(b, "C6", "2")       # boot cap, SW end
     ux = PL["U4"][0]                     # centre line between the two pin rows
-    track(b, nets, "VIN_PROT", [(cx, cy), (cx, vy)], w=0.6)
+    # hot loop
+    track(b, nets, "VIN_PROT", [(vx, vy), (hx, vy), (cx - 0.6, cy + 0.2)], w=0.4)
+    track(b, nets, "GND", [(gx, gy), (hx, gy), (kx - 0.6, ky - 0.2)], w=0.4)
+    track(b, nets, "BUCK_SW", [(sx, sy), (hx - 0.85, sy)], w=0.4)
+    track(b, nets, "BUCK_SW", [(hx - 0.85, sy), (cx - 0.85, sy)], w=0.2)     # neck between the 0603 pads
+    track(b, nets, "BUCK_SW", [(cx - 0.85, sy), (lx, ly)], w=0.8)
+    # ground pocket -> bottom plane
+    for (x, y, frm) in [(hx + 0.45, gy + 0.95, (hx, gy)), (hx - 0.65, gy + 0.95, (hx, gy)), (gx, gy + 1.1, (gx, gy))]:
+        track(b, nets, "GND", [frm, (x, y)], w=0.4)
+        via(b, nets, "GND", x, y)
+    # supply in, EN
     track(b, nets, "VIN_PROT", [(ex, ey), (ux, ey), (ux, vy), (vx, vy)], w=0.3)
     track(b, nets, "VIN_PROT", [(ex, ey), (ix + 1.0, ey), (ix + 0.3, iy)], w=0.4)
-    track(b, nets, "BUCK_SW", [(sx, sy), (lx, ly)], w=0.6)
-    track(b, nets, "GND", [(gx, gy), (gx + 1.0, gy)], w=0.6)
-    via(b, nets, "GND", gx + 1.0, gy)
-    track(b, nets, "GND", [(gx, gy), (gx, gy + 0.95)], w=0.6)
-    via(b, nets, "GND", gx, gy + 0.95)
-    track(b, nets, "GND", [(kx, ky), (kx, ky - 1.5)], w=0.6)
-    via(b, nets, "GND", kx, ky - 1.5)
+    # boot cap
+    track(b, nets, "BUCK_BST", [(bx, by), (bx, by + 1.05), (bx + 1.3, p1y), (p1x, p1y)], w=0.3)
+    track(b, nets, "BUCK_SW", [(p2x, p2y), (lx - 1.2, p2y), (lx, p2y - 1.2), (lx, ly + 1.5)], w=0.3)
+    # output: L1 -> C7 -> C8, and the output caps' ground ends straight down to the bottom plane
+    ax, ay = padxy(b, "C7", "1")
+    track(b, nets, "+3V3", [(ox, ay), (ax, ay), padxy(b, "C8", "1")], w=0.6)
+    for ref in ("C7", "C8"):
+        zx, zy = padxy(b, ref, "2")
+        track(b, nets, "GND", [(zx, zy), (zx, zy - 1.3)], w=0.4)
+        via(b, nets, "GND", zx, zy - 1.3)
 
 
 def inside(poly, x, y):

@@ -84,6 +84,7 @@ P("D5", "Device:D_Schottky", "B5819W", "Diode_SMD:D_SOD-123", {"1": "VIN_PROT", 
   "C8598", "B5819W", price=0.026)
 C("C4", "10u 50V", "VIN_PROT", "GND", B, "C13585", C1206, 0.121)
 C("C5", "10u 50V", "VIN_PROT", "GND", B, "C13585", C1206, 0.121)
+C("C19", "100n", "VIN_PROT", "GND", B, "C14663")           # high-frequency bypass right at U4's VIN and GND pins
 # LMR51430YFDDCR: SOT-23-6 thin (DDC), 1.1 MHz forced-PWM, 0.6 V reference; EN tied to VIN (no UVLO divider)
 P("U4", "Regulator_Switching:LMR51430", "LMR51430YFDDCR", "Package_TO_SOT_SMD:TSOT-23-6",
   {"1": "GND", "2": "BUCK_SW", "3": "VIN_PROT", "4": "BUCK_FB", "5": "VIN_PROT", "6": "BUCK_BST"}, B,
@@ -91,8 +92,9 @@ P("U4", "Regulator_Switching:LMR51430", "LMR51430YFDDCR", "Package_TO_SOT_SMD:TS
 C("C6", "100n", "BUCK_BST", "BUCK_SW", B, "C14663")
 R("R28", "100k", "BUCK_FB", "+3V3", B, "C25803")           # RFBT
 R("R29", "22k", "BUCK_FB", "GND", B, "C31850", 0.003)     # RFBB: 0.6 V x (1 + 100k/22k) = 3.33 V
-P("L1", "Device:L", "4.7uH 2A", "Inductor_SMD:L_Sunlord_SWPA4030S", {"1": "BUCK_SW", "2": "+3V3"}, B,
-  "C57269", "Sunlord SWPA4030S4R7MT", price=0.057)
+# 2.2 uH is TI's table value for 1.1 MHz / 3.3 V; Isat 4.9 A sits above the IC's 4.76 A typical peak limit
+P("L1", "Device:L", "2.2uH 3A", "Inductor_SMD:L_Sunlord_SWPA4030S", {"1": "BUCK_SW", "2": "+3V3"}, B,
+  "C36409", "Sunlord SWPA4030S2R2MT", price=0.058)
 C("C7", "22u 25V", "+3V3", "GND", B, "C45783", C0805, 0.108)
 C("C8", "22u 25V", "+3V3", "GND", B, "C45783", C0805, 0.108)
 R("R10", "470R", "VIN_PROT", "VDRV_IN", B, "C23179")
@@ -207,7 +209,7 @@ NOTES = {
     "2": "U2 senses the shunt Kelvin-style (R4/R5/C1 filter). VBUS is taken from the BATT+ lug itself (ahead of "
          "the fuse) through R6. Address 0x40. INA228AIDGSR is a pin-compatible drop-in when back in stock.",
     "3": "D4 = reverse-polarity protection for logic. D5 lets USB power the MCU on the bench. U4 LMR51430 3.3 V "
-         "buck (R28/R29 set 3.33 V), 4.5-36 V in, EN tied to VIN. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor plugs into J13 and "
+         "buck (R28/R29 set 3.33 V), 4.5-36 V in, EN tied to VIN; C19 + C5 sit on its VIN and GND pins. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor plugs into J13 and "
          "breaks that rail when hot, so no pulse can fire. R11 (not fitted) bypasses it for bench work.",
     "4": "LOAD_EN (GPIO6, pulled low) drives B and /CLR of the one-shot: Q follows LOAD_EN but is forced low "
          "after t = R14*C10 ~ 220 ms even if firmware hangs with the pin high. U6 UVLO + R13 keep Q1 off at boot. "

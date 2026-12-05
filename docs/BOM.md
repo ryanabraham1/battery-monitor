@@ -12,7 +12,7 @@ assembly. Order page: [jlcpcb.com](https://jlcpcb.com/). JLC supplies and places
 
 | What | Per board | Notes |
 |---|---|---|
-| Parts JLC places (42 part types) | $9.78 | 19 of them are "extended" parts, about $3 each per order |
+| Parts JLC places (42 part types) | $9.79 | 19 of them are "extended" parts, about $3 each per order |
 | Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 60 A fuse) |
 
 ## 2. Hand-solder parts for the board

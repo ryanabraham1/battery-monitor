@@ -23,7 +23,7 @@ could look up; the items in "Check before trusting it" are the ones I could not 
 | MOSFET position | mid-board, return through the ground pour | next to the BATT− lug, 5 mm return path |
 | BATT+ connection | M4 pad | M5 stud shared with the fuse |
 | Battery / load wire | 10 AWG / 14 AWG | 6–8 AWG / 8 AWG |
-| 3.3 V buck U4 | AP63203WU-7, fixed 3.3 V, 3.8–32 V in | TI LMR51430YFDDCR (C5219261), 4.5–36 V in, set to 3.33 V by R28/R29 (100 k / 22 k); same footprint |
+| 3.3 V buck U4 | AP63203WU-7, fixed 3.3 V, 3.8–32 V in | TI LMR51430YFDDCR (C5219261), 4.5–36 V in, set to 3.33 V by R28/R29 (100 k / 22 k); same footprint. L1 becomes 2.2 µH (C36409) and a 100 nF bypass C19 is added at the VIN pin |
 
 ## How the current flows
 
@@ -95,10 +95,12 @@ it does, the load bank is absorbing over 1 kW.
    current.
 4. **Fuse height.** The fuse body is thicker than its blades, so each stud needs an M5 nut under
    the fuse as a spacer (bolt from below, nut, fuse, ring terminal, washer, lock nut).
-5. **USB-only power.** On the bench, USB feeds the buck through D5, which leaves it about
-   4.6 V. The LMR51430 normally starts at 3.9 V, but its guaranteed start voltage is 4.5 V, so a
-   weak USB port could keep it from starting. If the node won't come up on USB alone, use a
-   powered hub or connect a 12 V supply.
+5. **USB-only power.** On the bench, USB feeds the buck through D5. Before the buck starts, D5
+   carries almost no current and drops about 0.2 V, so the buck sees about 4.8 V; under load it
+   sees about 4.6 V. The LMR51430 normally starts at 3.9 V and is guaranteed to start by 4.5 V,
+   then keeps running down to about 3.6 V. Only a port that sags below about 4.7 V could keep it
+   from starting. If the node won't come up on USB alone, use a powered hub or connect a 12 V
+   supply.
 6. **First power-up.** Do the first pulses with a current clamp or scope on the load lead and a
    bench supply or a known-good battery, and feel the load bank, fuse and MOSFET for warmth.
 7. **MOSFET legs.** The copper around the MOSFET is not the limit: simulated on the real pours, the whole

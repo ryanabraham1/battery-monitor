@@ -12605,8 +12605,8 @@
 		(in_bom yes)
 		(on_board yes)
 		(dnp no)
-		(uuid "7105d986-f684-5acc-99c8-cbccd2b6a52c")
-		(property "Reference" "C6"
+		(uuid "fff97aac-cc9b-52ec-8942-b24f745528e4")
+		(property "Reference" "C19"
 			(at 309.88 243.84 0)
 			(effects
 				(font
@@ -12670,6 +12670,135 @@
 			)
 		)
 		(pin "1"
+			(uuid "62cc03fb-03b9-5590-b7ba-c505a932011a")
+		)
+		(pin "2"
+			(uuid "441ad654-7f22-53b6-9ed3-a50539cab2fa")
+		)
+		(instances
+			(project "ir_node"
+				(path "/a73c12f2-f5d4-59cf-952b-c1fb0143264e"
+					(reference "C19")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 307.34 241.3)
+			(xy 307.34 238.76)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "47c6cf5b-7c1c-5f52-a033-fcd6f2af8326")
+	)
+	(label "VIN_PROT"
+		(at 307.34 238.76 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "4a4be90a-e5a2-5395-9cb7-aed50f829e29")
+	)
+	(wire
+		(pts
+			(xy 307.34 248.92)
+			(xy 307.34 251.46)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "3d5b0c25-6ba4-5d80-a5bb-98048d3c97ab")
+	)
+	(label "GND"
+		(at 307.34 251.46 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "b230d91d-9f66-5ff5-9105-285df80c4145")
+	)
+	(symbol
+		(lib_id "Device:C")
+		(at 327.66 245.11 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "7105d986-f684-5acc-99c8-cbccd2b6a52c")
+		(property "Reference" "C6"
+			(at 330.2 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "100n"
+			(at 330.2 246.38 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Capacitor_SMD:C_0603_1608Metric"
+			(at 327.66 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 327.66 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 327.66 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C14663"
+			(at 327.66 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" ""
+			(at 327.66 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
 			(uuid "2819c694-12c4-5e19-87ad-7afdd46039a5")
 		)
 		(pin "2"
@@ -12686,8 +12815,8 @@
 	)
 	(wire
 		(pts
-			(xy 307.34 241.3)
-			(xy 307.34 238.76)
+			(xy 327.66 241.3)
+			(xy 327.66 238.76)
 		)
 		(stroke
 			(width 0)
@@ -12696,7 +12825,7 @@
 		(uuid "e67f57b9-4b1c-5a91-9d7f-e7e19b7964da")
 	)
 	(label "BUCK_BST"
-		(at 307.34 238.76 90)
+		(at 327.66 238.76 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -12707,8 +12836,8 @@
 	)
 	(wire
 		(pts
-			(xy 307.34 248.92)
-			(xy 307.34 251.46)
+			(xy 327.66 248.92)
+			(xy 327.66 251.46)
 		)
 		(stroke
 			(width 0)
@@ -12717,7 +12846,7 @@
 		(uuid "41e9f7ee-7ef1-5424-964b-80c6d3f0ffea")
 	)
 	(label "BUCK_SW"
-		(at 307.34 251.46 270)
+		(at 327.66 251.46 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -12728,7 +12857,7 @@
 	)
 	(symbol
 		(lib_id "Device:R")
-		(at 327.66 243.84 0)
+		(at 347.98 243.84 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12736,135 +12865,6 @@
 		(dnp no)
 		(uuid "05da1114-f751-548e-911b-9f2e56acf6b3")
 		(property "Reference" "R28"
-			(at 330.2 242.57 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Value" "100k"
-			(at 330.2 245.11 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(justify left)
-			)
-		)
-		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
-			(at 327.66 243.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Datasheet" ""
-			(at 327.66 243.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "Description" ""
-			(at 327.66 243.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "LCSC" "C25803"
-			(at 327.66 243.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(property "MPN" ""
-			(at 327.66 243.84 0)
-			(effects
-				(font
-					(size 1.27 1.27)
-				)
-				(hide yes)
-			)
-		)
-		(pin "1"
-			(uuid "4a3a843c-2133-5e24-bd7c-50ba8b2725ac")
-		)
-		(pin "2"
-			(uuid "c4c608f4-a00e-5051-9374-138fadc99c79")
-		)
-		(instances
-			(project "ir_node"
-				(path "/a73c12f2-f5d4-59cf-952b-c1fb0143264e"
-					(reference "R28")
-					(unit 1)
-				)
-			)
-		)
-	)
-	(wire
-		(pts
-			(xy 327.66 240.03)
-			(xy 327.66 237.49)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "85370ccb-3895-54d8-a571-007a3a699fab")
-	)
-	(label "BUCK_FB"
-		(at 327.66 237.49 90)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify left bottom)
-		)
-		(uuid "53dc08a0-4164-50d1-a60c-e916a261a712")
-	)
-	(wire
-		(pts
-			(xy 327.66 247.65)
-			(xy 327.66 250.19)
-		)
-		(stroke
-			(width 0)
-			(type default)
-		)
-		(uuid "399e493e-d137-56cc-9e95-349033319223")
-	)
-	(label "+3V3"
-		(at 327.66 250.19 270)
-		(effects
-			(font
-				(size 1.27 1.27)
-			)
-			(justify right bottom)
-		)
-		(uuid "09fbf8e7-15f2-59a3-a6de-36c6f88bae4d")
-	)
-	(symbol
-		(lib_id "Device:R")
-		(at 347.98 243.84 0)
-		(unit 1)
-		(exclude_from_sim no)
-		(in_bom yes)
-		(on_board yes)
-		(dnp no)
-		(uuid "34d405f4-a1bc-54da-90dd-6565feb1eab5")
-		(property "Reference" "R29"
 			(at 350.52 242.57 0)
 			(effects
 				(font
@@ -12873,7 +12873,7 @@
 				(justify left)
 			)
 		)
-		(property "Value" "22k"
+		(property "Value" "100k"
 			(at 350.52 245.11 0)
 			(effects
 				(font
@@ -12909,7 +12909,7 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C31850"
+		(property "LCSC" "C25803"
 			(at 347.98 243.84 0)
 			(effects
 				(font
@@ -12920,6 +12920,135 @@
 		)
 		(property "MPN" ""
 			(at 347.98 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(pin "1"
+			(uuid "4a3a843c-2133-5e24-bd7c-50ba8b2725ac")
+		)
+		(pin "2"
+			(uuid "c4c608f4-a00e-5051-9374-138fadc99c79")
+		)
+		(instances
+			(project "ir_node"
+				(path "/a73c12f2-f5d4-59cf-952b-c1fb0143264e"
+					(reference "R28")
+					(unit 1)
+				)
+			)
+		)
+	)
+	(wire
+		(pts
+			(xy 347.98 240.03)
+			(xy 347.98 237.49)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "85370ccb-3895-54d8-a571-007a3a699fab")
+	)
+	(label "BUCK_FB"
+		(at 347.98 237.49 90)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify left bottom)
+		)
+		(uuid "53dc08a0-4164-50d1-a60c-e916a261a712")
+	)
+	(wire
+		(pts
+			(xy 347.98 247.65)
+			(xy 347.98 250.19)
+		)
+		(stroke
+			(width 0)
+			(type default)
+		)
+		(uuid "399e493e-d137-56cc-9e95-349033319223")
+	)
+	(label "+3V3"
+		(at 347.98 250.19 270)
+		(effects
+			(font
+				(size 1.27 1.27)
+			)
+			(justify right bottom)
+		)
+		(uuid "09fbf8e7-15f2-59a3-a6de-36c6f88bae4d")
+	)
+	(symbol
+		(lib_id "Device:R")
+		(at 369.57 243.84 0)
+		(unit 1)
+		(exclude_from_sim no)
+		(in_bom yes)
+		(on_board yes)
+		(dnp no)
+		(uuid "34d405f4-a1bc-54da-90dd-6565feb1eab5")
+		(property "Reference" "R29"
+			(at 372.11 242.57 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Value" "22k"
+			(at 372.11 245.11 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(justify left)
+			)
+		)
+		(property "Footprint" "Resistor_SMD:R_0603_1608Metric"
+			(at 369.57 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Datasheet" ""
+			(at 369.57 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "Description" ""
+			(at 369.57 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "LCSC" "C31850"
+			(at 369.57 243.84 0)
+			(effects
+				(font
+					(size 1.27 1.27)
+				)
+				(hide yes)
+			)
+		)
+		(property "MPN" ""
+			(at 369.57 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -12944,8 +13073,8 @@
 	)
 	(wire
 		(pts
-			(xy 347.98 240.03)
-			(xy 347.98 237.49)
+			(xy 369.57 240.03)
+			(xy 369.57 237.49)
 		)
 		(stroke
 			(width 0)
@@ -12954,7 +13083,7 @@
 		(uuid "5e322952-0632-58a5-ab76-c5ce4d3b96f8")
 	)
 	(label "BUCK_FB"
-		(at 347.98 237.49 90)
+		(at 369.57 237.49 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -12965,8 +13094,8 @@
 	)
 	(wire
 		(pts
-			(xy 347.98 247.65)
-			(xy 347.98 250.19)
+			(xy 369.57 247.65)
+			(xy 369.57 250.19)
 		)
 		(stroke
 			(width 0)
@@ -12975,7 +13104,7 @@
 		(uuid "19487ee0-6559-5946-ba1f-56fe384b8908")
 	)
 	(label "GND"
-		(at 347.98 250.19 270)
+		(at 369.57 250.19 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -12986,7 +13115,7 @@
 	)
 	(symbol
 		(lib_id "Device:L")
-		(at 368.3 243.84 0)
+		(at 388.62 243.84 0)
 		(unit 1)
 		(exclude_from_sim no)
 		(in_bom yes)
@@ -12994,7 +13123,7 @@
 		(dnp no)
 		(uuid "4a5ac1a1-a99a-5c4a-b16a-093b43b369e5")
 		(property "Reference" "L1"
-			(at 370.84 242.57 0)
+			(at 391.16 242.57 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13002,8 +13131,8 @@
 				(justify left)
 			)
 		)
-		(property "Value" "4.7uH 2A"
-			(at 370.84 245.11 0)
+		(property "Value" "2.2uH 3A"
+			(at 391.16 245.11 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13012,7 +13141,7 @@
 			)
 		)
 		(property "Footprint" "Inductor_SMD:L_Sunlord_SWPA4030S"
-			(at 368.3 243.84 0)
+			(at 388.62 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13021,7 +13150,7 @@
 			)
 		)
 		(property "Datasheet" ""
-			(at 368.3 243.84 0)
+			(at 388.62 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13030,7 +13159,7 @@
 			)
 		)
 		(property "Description" ""
-			(at 368.3 243.84 0)
+			(at 388.62 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13038,8 +13167,8 @@
 				(hide yes)
 			)
 		)
-		(property "LCSC" "C57269"
-			(at 368.3 243.84 0)
+		(property "LCSC" "C36409"
+			(at 388.62 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13047,8 +13176,8 @@
 				(hide yes)
 			)
 		)
-		(property "MPN" "Sunlord SWPA4030S4R7MT"
-			(at 368.3 243.84 0)
+		(property "MPN" "Sunlord SWPA4030S2R2MT"
+			(at 388.62 243.84 0)
 			(effects
 				(font
 					(size 1.27 1.27)
@@ -13073,8 +13202,8 @@
 	)
 	(wire
 		(pts
-			(xy 368.3 240.03)
-			(xy 368.3 237.49)
+			(xy 388.62 240.03)
+			(xy 388.62 237.49)
 		)
 		(stroke
 			(width 0)
@@ -13083,7 +13212,7 @@
 		(uuid "13344c32-5274-5940-b0e9-039faa599dcc")
 	)
 	(label "BUCK_SW"
-		(at 368.3 237.49 90)
+		(at 388.62 237.49 90)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -13094,8 +13223,8 @@
 	)
 	(wire
 		(pts
-			(xy 368.3 247.65)
-			(xy 368.3 250.19)
+			(xy 388.62 247.65)
+			(xy 388.62 250.19)
 		)
 		(stroke
 			(width 0)
@@ -13104,7 +13233,7 @@
 		(uuid "74e3a7e7-8c87-5fbb-98ec-5381647cfafd")
 	)
 	(label "+3V3"
-		(at 368.3 250.19 270)
+		(at 388.62 250.19 270)
 		(effects
 			(font
 				(size 1.27 1.27)
@@ -14202,7 +14331,7 @@
 		)
 		(uuid "717b215f-7ca9-505e-9ef7-3a4b88620b03")
 	)
-	(text "D4 = reverse-polarity protection for logic. D5 lets USB power the MCU on the bench. U4 LMR51430 3.3 V buck (R28/R29 set 3.33 V), 4.5-36 V in, EN tied\nto VIN. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor plugs into J13 and breaks that rail when\nhot, so no pulse can fire. R11 (not fitted) bypasses it for bench work."
+	(text "D4 = reverse-polarity protection for logic. D5 lets USB power the MCU on the bench. U4 LMR51430 3.3 V buck (R28/R29 set 3.33 V), 4.5-36 V in, EN tied\nto VIN; C19 + C5 sit on its VIN and GND pins. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor\nplugs into J13 and breaks that rail when hot, so no pulse can fire. R11 (not fitted) bypasses it for bench work."
 		(exclude_from_sim no)
 		(at 18 213.25 0)
 		(effects
