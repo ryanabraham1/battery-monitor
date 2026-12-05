@@ -286,10 +286,13 @@ def raster(tri, size=(900, 680), elev=38, azim=-62, color=(0.93, 0.55, 0.16)):
 def preview(views, path):
     """views: list of (title, triangles, elev, azim) laid out two per row."""
     from PIL import Image, ImageDraw, ImageFont
-    try:
-        font = ImageFont.truetype("arial.ttf", 22)
-    except OSError:
-        font = ImageFont.load_default()
+    font = ImageFont.load_default()
+    for name in ("arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf"):   # Windows, then Linux
+        try:
+            font = ImageFont.truetype(name, 22)
+            break
+        except OSError:
+            pass
     cw, ch = 900, 680
     rows = (len(views) + 1) // 2
     sheet = Image.new("RGB", (cw * 2, (ch + 44) * rows), "white")

@@ -17,10 +17,19 @@ def render(board_path, out, mode="place", win=None, S=14):
     W, H = int((x1 - x0) * S), int((y1 - y0) * S)
     im = Image.new("RGB", (W, H), (18, 18, 22))
     dr = ImageDraw.Draw(im, "RGBA")
-    try:
-        font = ImageFont.truetype("arial.ttf", max(9, int(S * 0.85)))
-    except Exception:
-        font = ImageFont.load_default()
+    _text = dr.text
+
+    def safe_text(xy, s, *a, **k):     # Pillow 12 raises "bad image size" on empty strings (net-less keepouts)
+        if s:
+            _text(xy, s, *a, **k)
+    dr.text = safe_text
+    font = ImageFont.load_default()
+    for name in ("arial.ttf", "LiberationSans-Regular.ttf", "DejaVuSans.ttf"):   # Windows, then Linux
+        try:
+            font = ImageFont.truetype(name, max(9, int(S * 0.85)))
+            break
+        except Exception:
+            pass
 
     def X(v):
         return (ToMM(v) - OX - x0) * S

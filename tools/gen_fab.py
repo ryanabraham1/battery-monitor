@@ -11,7 +11,7 @@ ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 HW = os.path.join(ROOT, "hw")
 FAB = os.path.join(ROOT, "fab")
 REN = os.path.join(ROOT, "renders")
-CLI = r"C:\Users\Ryan\AppData\Local\Programs\KiCad\9.0\bin\kicad-cli.exe"
+from sexp import KICAD_CLI as CLI
 PCB = os.path.join(HW, "ir_node.kicad_pcb")
 os.makedirs(FAB, exist_ok=True)
 os.makedirs(REN, exist_ok=True)
@@ -48,7 +48,7 @@ def bom():
         if asm == "smt":
             jl.append([value, ",".join(refs), fp.split(":")[1], lcsc])
     with open(os.path.join(FAB, "ir_node_BOM_full.csv"), "w", newline="", encoding="utf8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")   # LF everywhere, as committed
         w.writerow(["Designators", "Qty", "Value", "MPN (design)", "MPN (JLC listing)", "Footprint", "LCSC", "JLC library",
                     "JLC stock (live)", "Assembly", "Unit USD (qty 1)", "Ext USD"])
         w.writerows(rows)
@@ -56,7 +56,7 @@ def bom():
         w.writerow(["TOTAL parts cost per board (qty-1 pricing, excl. PCB, assembly fees, off-board items)", "", "", "", "",
                     "", "", "", "", "", "", "%.2f" % total])
     with open(os.path.join(FAB, "ir_node_BOM_JLC.csv"), "w", newline="", encoding="utf8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")   # LF everywhere, as committed
         w.writerow(["Comment", "Designator", "Footprint", "LCSC Part #"])
         w.writerows(jl)
     nb = sum(1 for r in rows if r[7] == "basic")
@@ -103,7 +103,7 @@ def cpl():
     os.remove(tmp)
     out.sort(key=lambda r: natural(r[0]))
     with open(os.path.join(FAB, "ir_node_CPL_JLC.csv"), "w", newline="", encoding="utf8") as f:
-        w = csv.writer(f)
+        w = csv.writer(f, lineterminator="\n")   # LF everywhere, as committed
         w.writerow(["Designator", "Mid X", "Mid Y", "Layer", "Rotation"])
         w.writerows(out)
     missing = smt - {r[0] for r in out}

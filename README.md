@@ -83,3 +83,15 @@ python tools/gen_fab.py     # BOM, CPL, Gerbers, renders
 python tools/gen_case.py    # case STLs (needs: pip install manifold3d numpy pillow matplotlib)
 python hub/test_hub.py      # hub against a simulated node (needs: pip install python-can)
 ```
+
+The scripts run on Windows (KiCad's bundled Python) and on Linux (KiCad 9 from the
+`ppa:kicad/kicad-9.0-releases` PPA, system `python3`, `kicad-cli` on PATH, stock libraries in
+`/usr/share/kicad`). Set `KICAD_DIR`, `KICAD9_SYMBOL_DIR`, `KICAD9_FOOTPRINT_DIR` or `KICAD_CLI`
+if KiCad lives somewhere else. Between `gen_sch.py` and `route.py`, refresh the netlist and check ERC;
+after routing, check DRC:
+
+```
+kicad-cli sch export netlist -o hw/ir_node.net hw/ir_node.kicad_sch
+kicad-cli sch erc -o hw/erc.rpt hw/ir_node.kicad_sch
+kicad-cli pcb drc --schematic-parity -o hw/drc.rpt hw/ir_node.kicad_pcb
+```
