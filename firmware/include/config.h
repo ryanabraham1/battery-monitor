@@ -7,6 +7,7 @@
 #define PIN_CAN_TX     4
 #define PIN_CAN_RX     5
 #define PIN_LOAD_EN    6   // high = request pulse (one-shot caps it at ~220 ms in hardware)
+#define PIN_LOAD_ARM   1   // high = second series MOSFET (Q3) on; current flows only while both are on
 #define PIN_LOAD_FB    7   // one-shot output readback, high while the gate driver is enabled
 #define PIN_RELAY_EN   15  // high = relay energised = charger DISCONNECTED (NC contact opens)
 #define PIN_LED_R      16  // three separate 0603 LEDs, active low
@@ -30,9 +31,12 @@
 #define MIN_TEST_GAP_MS  30000   // duty limit for the load resistors and the 50 A fuse
 #define MIN_TEST_VOLTS   10.5f
 #define MAX_FET_TEMP_C   80
-#define DI_MIN_A         60.0f   // below this the load bank / thermostat is open or a lug is loose
+#define FET_CHECK_MS     25      // each MOSFET is switched on alone for this long to prove the other one blocks
+#define DI_MIN_A         20.0f   // below this the load bank or thermostat is open
+#define LOAD_MAX_OHMS    0.16f   // battery volts / pulse amps; ~0.11 is normal, more = open resistor or loose load lug
 #define DI_MAX_A         155.0f
-#define STUCK_A          3.0f    // load current still flowing 60 ms after the pulse = stuck MOSFET
+#define STUCK_A          3.0f    // discharge current with the load off = both MOSFETs conducting
+#define STUCK_MS         1000    // ... for this long, when seen outside a test
 #define BATT_PRESENT_V   9.0f
 
 // ---- CAN (250 kbit/s, 11-bit IDs, little-endian payloads) ----
@@ -49,7 +53,8 @@ enum State : uint8_t {
   ST_CHARGING = 2,
   ST_SETTLE = 3,     // charger disconnected, waiting before the pulse
   ST_TEST = 4,
-  ST_FAULT_STUCK = 0x80,  // load current did not stop after the pulse (latched)
+  ST_FAULT_STUCK = 0x80,  // load current flowing with the load off (latched)
+  ST_FAULT_FET = 0x81,    // one of the two series MOSFETs is shorted; the other still blocks (latched, no more pulses)
 };
 
 enum Err : uint8_t {
@@ -61,6 +66,8 @@ enum Err : uint8_t {
   ERR_OVERCURRENT = 5,
   ERR_INA = 6,         // no samples from the INA226
   ERR_STUCK = 7,
+  ERR_FET_SHORT = 8,   // one series MOSFET does not block
+  ERR_COLLAPSED = 9,   // node lost power or reset during the pulse: battery could not hold up the load
 };
 
 // status flags

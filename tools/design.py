@@ -41,7 +41,8 @@ P("J5", "Mechanical:MountingHole_Pad", "LOAD+ (M4 lug)", M4PAD, {"1": "VNODE"}, 
 P("J6", "Mechanical:MountingHole_Pad", "LOAD- (M4 lug)", M4PAD, {"1": "LOAD_N"}, B, asm="none")
 P("F1", "Device:Fuse", "10A 125V 2410 (charger branch)", "Fuse:Fuse_Littelfuse-NANO2-451_453",
   {"1": "CHG_K", "2": "CHG_P"}, B, "C136391", "JDT JFC2410-2100TS", price=0.081)
-P("R1", "Device:R", "0.5mR 1% 3W 75ppm", "Resistor_SMD:R_2512_6332Metric",
+# 0.5 mOhm version has 2.6 mm terminals and needs its own pads (datasheet section 6), not a generic 2512
+P("R1", "Device:R", "0.5mR 1% 3W 75ppm", "IRNode:R_2512_TA-I_RLM25_0.5mR",
   {"1": "VBAT_F", "2": "VNODE"}, B, "C710260", "TA-I RLM25FEGMR50M", price=0.073)
 P("D3", "Device:D_TVS", "SMBJ20A", "Diode_SMD:D_SMB", {"1": "VBAT_F", "2": "GND"}, B,
   "C151922", "BORN SMBJ20A", price=0.069)
@@ -54,7 +55,10 @@ P("Q2", "Transistor_FET:AO3400A", "AO3400A", "Package_TO_SOT_SMD:SOT-23",
   {"1": "RELAY_EN", "2": "GND", "3": "RLY_N"}, B, "C20917", "AOS AO3400A", price=0.079)
 R("R3", "10k", "RELAY_EN", "GND", B, "C25804")
 P("Q1", "Transistor_FET:IRLB8721PBF", "IRLB3034PBF", "Package_TO_SOT_THT:TO-220-3_Vertical",
-  {"1": "GATE", "2": "LOAD_N", "3": "GND"}, B, "C144151", "Infineon IRLB3034PBF", "tht", 1.02)
+  {"1": "GATE", "2": "LOAD_M", "3": "GND"}, B, "C144151", "Infineon IRLB3034PBF", "tht", 1.02)
+# Q3 in series with Q1, with its own driver and GPIO: one shorted MOSFET can no longer hold the load on
+P("Q3", "Transistor_FET:IRLB8721PBF", "IRLB3034PBF", "Package_TO_SOT_THT:TO-220-3_Vertical",
+  {"1": "GATE2", "2": "LOAD_N", "3": "LOAD_M"}, B, "C144151", "Infineon IRLB3034PBF", "tht", 1.02)
 P("D2", "Device:D_Schottky", "SS56C", "Diode_SMD:D_SMC", {"1": "VNODE", "2": "LOAD_N"}, B,
   "C24138", "MDD SS56C", price=0.095)
 P("C18", "Device:C_Polarized", "100u 35V", "Capacitor_SMD:CP_Elec_6.3x7.7", {"1": "VNODE", "2": "GND"}, B,
@@ -109,10 +113,10 @@ C("C9", "1u 50V", "VDRV", "GND", B, "C15849")
 # ------------------------------------------------------------------ PULSE LOAD DRIVE
 B = "4 Pulse-load gate drive with hardware one-shot timeout (~220 ms)"
 P("U5", "74xGxx:74LVC1G123", "SN74LVC1G123DCTR", "Package_SO:SSOP-8_2.95x2.8mm_P0.65mm",
-  {"1": "GND", "2": "LOAD_EN", "3": "LOAD_EN", "4": "GND", "5": "LOAD_PULSE", "6": "GND",
+  {"1": "GND", "2": "LOAD_EN", "3": "LOAD_EN", "4": "GND", "5": "LOAD_PULSE", "6": "OS_C",
    "7": "OS_RC", "8": "+3V3"}, B, "C123302", "TI SN74LVC1G123DCTR", price=1.01)
 R("R14", "100k", "+3V3", "OS_RC", B, "C25803")
-C("C10", "2u2 16V", "OS_RC", "GND", B, "C23630")
+C("C10", "2u2 16V", "OS_RC", "OS_C", B, "C23630")          # between Rext/Cext and Cext, as the datasheet requires
 C("C11", "100n", "+3V3", "GND", B, "C14663")
 R("R15", "10k", "LOAD_EN", "GND", B, "C25804")
 R("R16", "1k", "LOAD_PULSE", "LOAD_FB", B, "C21190")
@@ -121,6 +125,13 @@ P("U6", "IRNode:UCC27517DBV", "UCC27517DBVR", "Package_TO_SOT_SMD:SOT-23-5",
   "C99395", "TI UCC27517DBVR", price=0.30)
 R("R12", "470R", "DRV_OUT", "GATE", B, "C23179")
 R("R13", "10k", "GATE", "GND", B, "C25804")
+P("U8", "IRNode:UCC27517DBV", "UCC27517DBVR", "Package_TO_SOT_SMD:SOT-23-5",
+  {"1": "VDRV", "2": "GND", "3": "LOAD_ARM", "4": "GND", "5": "DRV2_OUT"}, B,
+  "C99395", "TI UCC27517DBVR", price=0.30)
+C("C20", "1u 50V", "VDRV", "GND", B, "C15849")
+R("R30", "470R", "DRV2_OUT", "GATE2", B, "C23179")
+R("R31", "10k", "GATE2", "GND", B, "C25804")
+R("R32", "10k", "LOAD_ARM", "GND", B, "C25804")
 
 # ------------------------------------------------------------------ MCU
 B = "5 MCU: ESP32-S3-WROOM-1 (radio unused), USB-C, buttons, LED, MOSFET NTC"
@@ -131,7 +142,7 @@ P("U1", "RF_Module:ESP32-S3-WROOM-1", "ESP32-S3-WROOM-1-N4", "RF_Module:ESP32-S3
    "15": NC, "16": NC, "17": "I2C0_SCL", "18": "INA_ALERT", "19": "NFC_SDA", "20": "NFC_SCL",
    "21": "NFC_IRQ", "22": "NFC_RST", "23": NC, "24": NC, "25": NC, "26": NC, "27": "BOOT",
    "28": NC, "29": NC, "30": NC, "31": NC, "32": NC, "33": NC, "34": NC, "35": NC,
-   "36": "UART_RX", "37": "UART_TX", "38": "NTC_FET", "39": NC}, B,
+   "36": "UART_RX", "37": "UART_TX", "38": "NTC_FET", "39": "LOAD_ARM"}, B,
   "C2913197", "Espressif ESP32-S3-WROOM-1-N4", price=4.26)
 C("C13", "22u 25V", "+3V3", "GND", B, "C45783", C0805, 0.108)
 C("C14", "100n", "+3V3", "GND", B, "C14663")
@@ -198,11 +209,11 @@ for i in range(1, 5):
 POWER_FLAG_NETS = ["GND", "+3V3", "VIN_PROT", "VDRV"]
 
 # nets carried by copper pours, excluded from autorouting
-HC_NETS = ["VBAT_RAW", "VBAT_F", "VNODE", "CHG_K", "CHG_P", "LOAD_N", "GND"]
+HC_NETS = ["VBAT_RAW", "VBAT_F", "VNODE", "CHG_K", "CHG_P", "LOAD_N", "LOAD_M", "GND"]
 
 NOTES = {
     "1": "REV B, 120 A PULSE. BATT+ ring terminal and one end of a bolt-down MIDI fuse (50 A, off-board part) "
-         "share stud J1; the other fuse end bolts to J14. J14 -> R1 0.5 mOhm shunt -> VNODE. Q1 switches the "
+         "share stud J1; the other fuse end bolts to J14. J14 -> R1 0.5 mOhm shunt -> VNODE. Q1 and Q3 in series switch the "
          "off-board ~0.1 Ohm load (LOAD+/LOAD-) right next to the BATT- lug. D2 freewheels the load leads, C18 and "
          "D3 absorb battery-lead inductance at turn-off. Charger joins VNODE through K1 normally-closed contact "
          "and its own 10 A fuse F1, so an unpowered node leaves the charger CONNECTED.",
@@ -213,7 +224,9 @@ NOTES = {
          "breaks that rail when hot, so no pulse can fire. R11 (not fitted) bypasses it for bench work.",
     "4": "LOAD_EN (GPIO6, pulled low) drives B and /CLR of the one-shot: Q follows LOAD_EN but is forced low "
          "after t = R14*C10 ~ 220 ms even if firmware hangs with the pin high. U6 UVLO + R13 keep Q1 off at boot. "
-         "R12 = 470 R slows the gate so 120 A is switched over ~10 us instead of <1 us.",
+         "R12 = 470 R slows the gate so 120 A is switched over ~10 us instead of <1 us. Q3 is in series with Q1 and has its "
+         "own driver U8 on LOAD_ARM (GPIO1): it turns on before Q1 and off after it, so either MOSFET alone can break the "
+         "load. Firmware tests each one for a short before every pulse.",
     "5": "Native USB (GPIO19/20) for flashing + serial CLI. On-board MOSFET NTC divider 10k/10k to ADC1 (GPIO2). "
          "Status LEDs (red, green, blue 0603) are active-low. Wi-Fi/BLE are never initialised in firmware.",
     "6": "RJ45 pin 1 = CAN_H, 2 = CAN_L, 3 & 7 = GND (CiA 303-1). Both jacks are paralleled for daisy-chain. "

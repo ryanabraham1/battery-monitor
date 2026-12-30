@@ -89,7 +89,7 @@ OPENINGS = [
     ("right", 13.0, 9.5, 0.0, 9.5),      # CHG+
     ("right", 30.0, 9.5, 0.0, 9.5),      # CHG-
     ("right", 52.0, 12.0, 0.0, 5.0),     # PN532 6-wire lead
-    ("top", 33.0, 11.0, 0.0, 11.0),      # LOAD-
+    ("top", 37.0, 11.0, 0.0, 11.0),      # LOAD-
     ("top", 57.0, 11.0, 0.0, 11.0),      # LOAD+
 ]
 
@@ -156,7 +156,7 @@ def node_lid():
     d = 0.6
     for s, x, py, size, al in [("BATT −", 3, 10, 4.2, "left"), ("BATT +", 3, 18.5, 4.2, "left"),
                                ("CHG +", 97, 13, 4.2, "right"), ("CHG −", 97, 30, 4.2, "right"),
-                               ("LOAD −", 33, 4.5, 4.0, "center"), ("LOAD +", 57, 4.5, 4.0, "center"), ("FUSE 50A", 46, 27, 3.6, "left"),
+                               ("LOAD −", 37, 4.5, 4.0, "center"), ("LOAD +", 57, 4.5, 4.0, "center"), ("FUSE 50A", 46, 27, 3.6, "left"),
                                ("USB", 41, 75.5, 3.6, "center"), ("CAN", 58.57, 75.5, 3.6, "center"),
                                ("CAN", 81.07, 75.5, 3.6, "center"), ("NFC", 97, 52, 3.6, "right"),
                                ("BOOT", 33.5, 56, 3.0, "left"), ("RST", 33.5, 64, 3.0, "left"),
@@ -184,14 +184,15 @@ def pcb_mock():
     parts += [slab_top, slab_bot]
     parts.append(pbox(67.2, 80.4, 4.2, 33.7, z, z + 16.0))      # relay
     parts.append(pbox(15.0, 37.0, 20.8, 33.2, z + 3.0, z + 14.0))   # MIDI fuse body on its spacer nuts
-    parts.append(pbox(18.6, 23.5, 4.7, 15.3, z, z + 20.5))      # TO-220
+    parts.append(pbox(18.6, 23.5, 4.7, 15.3, z, z + 20.5))      # TO-220 Q1
+    parts.append(pbox(24.9, 29.8, 4.7, 15.3, z, z + 20.5))      # TO-220 Q3
     parts.append(pbox(59.9, 67.1, 15.3, 24.7, z, z + 8.5))      # bulk capacitor
     for x in (11, 41):
         parts.append(pcyl(x, 27, 12.0, z, z + 19.5))            # M5 fuse studs with nuts and lug
     for c in (58.57, 81.07):
         parts.append(pbox(c - 8.0, c + 8.0, 62.5, 80.0, z, z + 13.6))   # RJ45
     parts.append(pbox(36.5, 45.5, 72.6, 80.0, z, z + 3.4))      # USB-C
-    for x, py in [(11, 10), (33, 10), (57, 10), (91, 13), (91, 30)]:
+    for x, py in [(11, 10), (37, 10), (57, 10), (91, 13), (91, 30)]:
         parts.append(pcyl(x, py, 10.0, z, z + 9.0))             # M4 lug + screw head / nut
     parts.append(pbox(85.95, 92.8, 43.0, 61.5, z, z + 11.0))    # PN532 JST-XH (J11) + plug
     parts.append(pbox(35.0, 43.5, 41.6, 48.4, z, z + 11.0))     # JST-XH + plug (thermostat)

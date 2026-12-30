@@ -21,6 +21,7 @@
 // ---------------------------------------------------------------- settings (NVS)
 static Preferences prefs;
 static uint8_t  nodeId      = 1;      // 1..31
+static float    currentCal = 1.0f;    // multiplies every current reading: true amps / displayed amps
 static float    leadMilliohm = 0.0f;  // subtracted from every result (cable + connector between lugs and battery)
 static uint16_t autoMinutes = 30;     // periodic retest while a battery is connected, 0 = off
 static uint16_t settleSec   = 5;      // rest time after the charger is disconnected
@@ -31,6 +32,8 @@ static void loadSettings() {
   prefs.begin("irnode", false);
   nodeId       = prefs.getUChar("id", 1);
   leadMilliohm = prefs.getFloat("lead", 0.0f);
+  currentCal   = prefs.getFloat("ical", 1.0f);
+  if (!(currentCal >= 0.9f && currentCal <= 1.1f)) currentCal = 1.0f;
   autoMinutes  = prefs.getUShort("auto", 30);
   settleSec    = prefs.getUShort("settle", 5);
   goodBelow    = prefs.getFloat("good", 15.0f);
@@ -57,6 +60,9 @@ static bool     holdChargerOff = false;      // hub asked to keep the charger di
 static bool     testRequested = false;
 static uint32_t settleStart = 0, lastTestMs = 0, battSince = 0, identifyUntil = 0;
 static bool     battPresent = false, firstTestDone = false;
+static bool     collapsedBoot = false;       // this boot follows a reset in the middle of a pulse
+
+static bool faulted() { return state == ST_FAULT_STUCK || state == ST_FAULT_FET; }
 
 static Adafruit_PN532 nfc(PIN_NFC_IRQ, PIN_NFC_RST, &Wire1);
 
@@ -72,6 +78,7 @@ static void updateLed() {
   bool fast = (t / 125) & 1, slow = (t % 2000) < 1800;
   if (t < identifyUntil)            { led(fast, fast, fast); return; }
   if (state == ST_FAULT_STUCK)      { led(fast, 0, 0); return; }
+  if (state == ST_FAULT_FET)        { led(1, 0, fast); return; }               // red / magenta: replace a MOSFET
   if (state == ST_TEST)             { led(1, 1, 1); return; }
   if (state == ST_SETTLE)           { led(0, 0, fast); return; }
   if (state == ST_NO_BATT)          { led(0, 0, (t % 2000) < 100); return; }   // short blue heartbeat
@@ -119,7 +126,7 @@ static bool inaReadVI(float &v, float &i) {
   uint16_t rb, rs;
   if (!inaRd(INA_REG_BUS, rb) || !inaRd(INA_REG_SHUNT, rs)) return false;
   v = rb * 1.25e-3f;
-  i = (int16_t)rs * 2.5e-6f / SHUNT_OHMS;   // IN+ is the battery side, so discharge is positive
+  i = (int16_t)rs * 2.5e-6f / SHUNT_OHMS * currentCal;   // IN+ is the battery side, so discharge is positive
   return true;
 }
 
@@ -230,12 +237,34 @@ static const char *errText(Err e) {
     case ERR_LOAD_OPEN: return "pulse current too low (load resistor or thermostat open?)";
     case ERR_OVERCURRENT: return "pulse current too high";
     case ERR_INA: return "no data from INA226";
-    case ERR_STUCK: return "LOAD CURRENT DID NOT STOP - MOSFET may be shorted";
+    case ERR_STUCK: return "LOAD CURRENT DID NOT STOP - unplug the battery, both MOSFETs may be shorted";
+    case ERR_FET_SHORT: return "one load MOSFET is shorted - replace Q1 and Q3";
+    case ERR_COLLAPSED: return "node lost power during the pulse - battery collapsed under load";
   }
   return "?";
 }
 
-// Blocks for roughly 350 ms. The charger must already be disconnected and settled.
+static void loadOff() {
+  digitalWrite(PIN_LOAD_EN, LOW);     // Q1 breaks the current...
+  delayMicroseconds(500);
+  digitalWrite(PIN_LOAD_ARM, LOW);    // ...then Q3 opens with nothing flowing
+}
+
+// Switch one of the two series MOSFETs on alone. No current may flow; if it does, the other one is shorted.
+static Err checkBlocks(int onPin, float i0) {
+  float v, i;
+  digitalWrite(onPin, HIGH);
+  uint32_t t0 = millis();
+  delay(FET_CHECK_MS - 12);           // let conversions that started before the switch-on finish
+  inaReady();                         // drop them
+  bool got = inaWaitSample(v, i, 12);
+  while (millis() - t0 < FET_CHECK_MS) delay(1);
+  loadOff();
+  if (!got) return ERR_INA;
+  return i - i0 > STUCK_A ? ERR_FET_SHORT : ERR_NONE;
+}
+
+// Blocks for roughly 400 ms. The charger must already be disconnected and settled.
 static Err runPulse() {
   float v, i;
   if (!inaWaitSample(v, i, 50)) return ERR_INA;
@@ -249,6 +278,13 @@ static Err runPulse() {
   }
   float v0 = sv / BASELINE_SAMPLES, i0 = si / BASELINE_SAMPLES;
 
+  Err fe = checkBlocks(PIN_LOAD_ARM, i0);              // only Q3 on: does Q1 block?
+  if (fe == ERR_NONE) { delay(5); fe = checkBlocks(PIN_LOAD_EN, i0); }   // only Q1 on: does Q3 block?
+  if (fe != ERR_NONE) return fe;
+
+  prefs.putUChar("pulse", 1);       // still set at the next boot = the supply collapsed during the pulse
+  digitalWrite(PIN_LOAD_ARM, HIGH); // Q3 first, so Q1 does all the switching
+  delay(1);
   inaReady();                       // discard any conversion finished before the pulse
   bool fbSeen = false;
   int n = 0;
@@ -259,7 +295,8 @@ static Err runPulse() {
     if (digitalRead(PIN_LOAD_FB)) fbSeen = true;
     if (inaReady() && inaReadVI(v, i) && el >= PULSE_SKIP_MS) { sv += v; si += i; n++; }
   }
-  digitalWrite(PIN_LOAD_EN, LOW);
+  loadOff();
+  prefs.putUChar("pulse", 0);
 
   delay(60);
   float va, ia;
@@ -270,7 +307,7 @@ static Err runPulse() {
 
   float v1 = sv / n, i1 = si / n, di = i1 - i0;
   vOpen = v0; vLoad = v1; iPulse = i1;
-  if (di < DI_MIN_A) return ERR_LOAD_OPEN;
+  if (di < DI_MIN_A || v1 / di > LOAD_MAX_OHMS) return ERR_LOAD_OPEN;   // resistance, not current: a weak battery is a result
   if (di > DI_MAX_A) return ERR_OVERCURRENT;
   irMilliohm = (v0 - v1) / di * 1000.0f - leadMilliohm;
   if (irMilliohm < 0) irMilliohm = 0;
@@ -284,7 +321,10 @@ static void finishTest(Err e) {
   resultResend = 3;
   lastTestMs = millis();
   firstTestDone = true;
-  if (e == ERR_STUCK) {
+  if (e == ERR_FET_SHORT) {
+    state = ST_FAULT_FET;             // the good MOSFET still blocks, so the charger can go back on
+    chargerConnect(!holdChargerOff);
+  } else if (e == ERR_STUCK) {
     state = ST_FAULT_STUCK;
     chargerConnect(false);          // stop the charger feeding the fault; the battery fuse is the last resort
   } else {
@@ -298,7 +338,7 @@ static void finishTest(Err e) {
 }
 
 static void startTest() {
-  if (state == ST_FAULT_STUCK || state == ST_SETTLE || state == ST_TEST) return;
+  if (faulted() || state == ST_SETTLE || state == ST_TEST) return;
   if (!inaOk) { finishTest(ERR_INA); return; }
   chargerConnect(false);
   settleStart = millis();
@@ -322,7 +362,8 @@ static void nfcPoll() {
     if (len != uidLen || memcmp(u, uid, len) != 0) {
       memcpy(uid, u, len);
       uidLen = len;
-      resultValid = false; lastErr = ERR_NONE; firstTestDone = false;   // different battery
+      if (collapsedBoot) collapsedBoot = false;   // same battery as before the reset: keep the result, do not retest at once
+      else { resultValid = false; lastErr = ERR_NONE; firstTestDone = false; }   // different battery
       battSince = millis();
       Serial.print("tag ");
       for (int k = 0; k < len; k++) Serial.printf("%02X", u[k]);
@@ -347,8 +388,8 @@ static void printStatus() {
   Serial.println();
   if (resultValid) Serial.printf("last IR %.2f mOhm\n", irMilliohm);
   else if (lastErr) Serial.printf("last test failed: %s\n", errText(lastErr));
-  Serial.printf("settings: lead %.2f mOhm, auto %u min, settle %u s, good<%.1f warn<%.1f\n",
-                leadMilliohm, autoMinutes, settleSec, goodBelow, warnBelow);
+  Serial.printf("settings: lead %.2f mOhm, cal %.4f, auto %u min, settle %u s, good<%.1f warn<%.1f\n",
+                leadMilliohm, currentCal, autoMinutes, settleSec, goodBelow, warnBelow);
 }
 
 static void handleLine(String s) {
@@ -366,23 +407,29 @@ static void handleLine(String s) {
     else Serial.println("id must be 1..31");
   }
   else if (cmd == "lead" && arg.length())   { leadMilliohm = arg.toFloat(); prefs.putFloat("lead", leadMilliohm); printStatus(); }
+  else if (cmd == "cal" && arg.length()) {
+    float c = arg.toFloat();
+    if (c >= 0.9f && c <= 1.1f) { currentCal = c; prefs.putFloat("ical", c); printStatus(); }
+    else Serial.println("cal must be 0.9..1.1 (true amps / displayed amps, with cal at 1)");
+  }
   else if (cmd == "auto" && arg.length())   { autoMinutes = arg.toInt(); prefs.putUShort("auto", autoMinutes); printStatus(); }
   else if (cmd == "settle" && arg.length()) { settleSec = constrain(arg.toInt(), 1L, 120L); prefs.putUShort("settle", settleSec); printStatus(); }
   else if (cmd == "good" && arg.length())   { goodBelow = arg.toFloat(); prefs.putFloat("good", goodBelow); printStatus(); }
   else if (cmd == "warn" && arg.length())   { warnBelow = arg.toFloat(); prefs.putFloat("warn", warnBelow); printStatus(); }
   else if (cmd == "charger" && arg.length()) { holdChargerOff = (arg == "off"); if (state != ST_SETTLE && state != ST_TEST && state != ST_FAULT_STUCK) chargerConnect(!holdChargerOff); }
-  else if (cmd == "clear") { if (state == ST_FAULT_STUCK) { state = ST_IDLE; lastErr = ERR_NONE; chargerConnect(!holdChargerOff); } }
+  else if (cmd == "clear") { if (faulted()) { state = ST_IDLE; lastErr = ERR_NONE; chargerConnect(!holdChargerOff); } }
   else {
     Serial.println("commands:");
     Serial.println("  status            show readings and settings");
     Serial.println("  test              run an IR test now");
     Serial.println("  id <1..31>        set this node's CAN id (every node on the bus needs its own)");
     Serial.println("  lead <mOhm>       resistance to subtract (cable + connector), see docs/setup.md");
+    Serial.println("  cal <factor>      current calibration = true amps / displayed amps, see docs/setup.md");
     Serial.println("  auto <minutes>    retest interval while a battery is connected, 0 = off");
     Serial.println("  settle <seconds>  rest after disconnecting the charger, before the pulse");
     Serial.println("  good <mOhm> / warn <mOhm>   LED colour thresholds");
     Serial.println("  charger on|off    reconnect / hold the charger disconnected");
-    Serial.println("  clear             clear a latched stuck-load fault");
+    Serial.println("  clear             clear a latched MOSFET fault");
   }
 }
 
@@ -410,7 +457,7 @@ static void canPoll() {
         break;
       case CMD_IDENTIFY: identifyUntil = millis() + 5000; break;
       case CMD_CLEAR_FAULT:
-        if (state == ST_FAULT_STUCK) { state = ST_IDLE; lastErr = ERR_NONE; chargerConnect(!holdChargerOff); }
+        if (faulted()) { state = ST_IDLE; lastErr = ERR_NONE; chargerConnect(!holdChargerOff); }
         break;
     }
   }
@@ -420,6 +467,7 @@ static void canPoll() {
 void setup() {
   // Outputs first: load off, charger connected, LED off.
   pinMode(PIN_LOAD_EN, OUTPUT);  digitalWrite(PIN_LOAD_EN, LOW);
+  pinMode(PIN_LOAD_ARM, OUTPUT); digitalWrite(PIN_LOAD_ARM, LOW);
   pinMode(PIN_RELAY_EN, OUTPUT); digitalWrite(PIN_RELAY_EN, LOW);
   pinMode(PIN_LED_R, OUTPUT); pinMode(PIN_LED_G, OUTPUT); pinMode(PIN_LED_B, OUTPUT);
   led(0, 0, 0);
@@ -428,6 +476,14 @@ void setup() {
 
   Serial.begin(115200);
   loadSettings();
+  resultSeq = (uint8_t)esp_random();    // the hub drops a result numbered like the last one it saw, so do not restart at 0
+  if (prefs.getUChar("pulse", 0)) {   // reset in the middle of the last pulse
+    prefs.putUChar("pulse", 0);
+    collapsedBoot = true;
+    lastErr = ERR_COLLAPSED;
+    resultResend = 3;
+    lastTestMs = millis() | 1;
+  }
 
   Wire.begin(PIN_I2C0_SDA, PIN_I2C0_SCL, 400000);
   Wire.setTimeOut(20);
@@ -435,10 +491,11 @@ void setup() {
   nfcInit();
   canOk = canInit();
   analogSetPinAttenuation(PIN_NTC_FET, ADC_11db);
+  enableLoopWDT();                    // a hung loop resets the node, which drops the load and reconnects the charger
 }
 
 void loop() {
-  static uint32_t tStatus = 0, tNfc = 0, tUid = 0, tTemp = 0, tResult = 0, tInaRetry = 0;
+  static uint32_t tStatus = 0, tNfc = 0, tUid = 0, tTemp = 0, tResult = 0, tInaRetry = 0, leakSince = 0;
   uint32_t now = millis();
 
   consolePoll();
@@ -466,9 +523,15 @@ void loop() {
 
   // --- battery presence and state
   bool present = uidLen > 0 || busV > BATT_PRESENT_V;
-  if (present && !battPresent) { battSince = now; firstTestDone = false; }
+  if (present && !battPresent) { battSince = now; firstTestDone = lastErr == ERR_COLLAPSED; }   // do not hit a collapsing battery again at once
   if (!present && battPresent) { resultValid = false; lastErr = ERR_NONE; }
   battPresent = present;
+
+  // The load is off here, so nothing should be discharging the battery. Catches MOSFETs that failed between tests
+  // or were already shorted when this battery was plugged in.
+  if (amps < STUCK_A) leakSince = 0;
+  else if (!leakSince) leakSince = now | 1;
+  else if (state != ST_FAULT_STUCK && now - leakSince > STUCK_MS) finishTest(ERR_STUCK);
 
   if (state == ST_SETTLE) {
     if (now - settleStart >= (uint32_t)settleSec * 1000) {
@@ -476,7 +539,7 @@ void loop() {
       updateLed();
       finishTest(runPulse());
     }
-  } else if (state != ST_FAULT_STUCK) {
+  } else if (!faulted()) {
     state = !present ? ST_NO_BATT : (amps < -0.2f ? ST_CHARGING : ST_IDLE);
 
     bool gapOk = now - lastTestMs > MIN_TEST_GAP_MS || lastTestMs == 0;

@@ -236,7 +236,7 @@ print("sheet extents: max y = %.0f (page %d), last column %d" % (maxy, PAGE_H, c
 
 sch = ["kicad_sch", ["version", 20250114], ["generator", Q("eeschema")], ["generator_version", Q("9.0")],
        ["uuid", Q(ROOT)], ["paper", Q("A1")],
-       ["title_block", ["title", Q("FRC Battery IR Monitor Node")], ["date", Q("2026-11-14")], ["rev", Q("A")],
+       ["title_block", ["title", Q("FRC Battery IR Monitor Node")], ["date", Q("2026-11-14")], ["rev", Q("B")],
         ["company", Q("generated from tools/design.py")],
         ["comment", 1, Q("charger -> [node] -> battery; pulse-load IR test; CAN to pit hub")]],
        ["lib_symbols"] + [libsyms[k] for k in sorted(libsyms)]] + items + [

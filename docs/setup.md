@@ -27,7 +27,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | Item | Qty | Notes | ~USD |
 |---|---|---|---|
 | Assembled PCB from JLCPCB | 1 | `fab/` files; see README for ordering | 30–45 |
-| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, MOSFET, RJ45 ×2, headers | (in BOM) |
+| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, two MOSFETs, RJ45 ×2, headers | (in BOM) |
 | Bolt-down **MIDI fuse, 50 A** 32 V, Littelfuse 0498050.M | 1 | Plus a spare. Do not fit a higher rating or a generic fuse. Bolts across the two M5 studs on the board | 3–5 |
 | M5 × 20 bolts, 2 plain nuts + 1 lock nut each, washers | 2 sets | Fuse studs: bolt from below, nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 1 |
 | Load resistor, **0.2 Ω 100 W**, aluminium-housed | 2 | Wired in parallel (0.1 Ω, about 105 A). Use three 0.25 Ω instead for about 120 A. Bolt them to a metal plate | 12–20 |
@@ -98,14 +98,15 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
    reversed battery with a charger attached is still a short through the charger.
 4. Bolt the 50 A fuse on last.
 5. **Thermostat (required).** Fix it to the body of the load resistor and plug it into J13. It sits in
-   series with the MOSFET's gate supply: if the resistor overheats it opens and no pulse can fire.
+   series with the MOSFETs' gate supply: if the resistor overheats it opens and no pulse can fire.
    With nothing plugged into J13 every test fails with "pulse current too low". R11 next to J13 is
    left unpopulated on purpose; bridging it bypasses the thermostat and is for bench testing only.
-   The thermostat **cannot stop a shorted MOSFET**, because it only removes the gate drive.
+   The thermostat cannot stop a shorted MOSFET, because it only removes the gate drive. That is what the
+   second MOSFET in series is for.
 
-> **Stuck MOSFET (fast red blink): unplug the battery immediately.** The load bank is dissipating up
-> to about 1.1 kW. The fuse can take up to 100 s to open with a healthy battery, and longer with a
-> weak one. Do not leave a node unattended with a battery connected.
+> **Fast red blink: unplug the battery immediately.** It means current is flowing with the load switched
+> off, so both MOSFETs have failed. The load bank is dissipating up to about 1.1 kW, and the fuse can take
+> up to 100 s to open with a healthy battery, longer with a weak one.
 
 ## 4. Flash and configure a node
 
@@ -129,6 +130,7 @@ In the monitor, type `help`. The settings that matter:
 | `test` | Run an IR test now |
 | `status` | Readings, detected hardware, last result |
 | `lead 2.4` | Milliohms to subtract for your pigtail (below) |
+| `cal 1.000` | Current calibration (below) |
 | `auto 30` | Retest every N minutes while a battery is connected (0 = only on arrival / on command) |
 | `settle 5` | Seconds to rest after disconnecting the charger before the pulse |
 | `good 15`, `warn 20` | LED thresholds in mΩ |
@@ -138,6 +140,12 @@ contacts between the pads and the battery are included in the reading. Estimate 
 with `lead`: 6 AWG is about 1.3 mΩ per metre (8 AWG: 2.1), both conductors count, plus roughly
 0.2 mΩ per SB50 contact. A 30 cm 6 AWG pigtail is about 0.6 m × 1.3 + 0.4 ≈ 1.2 mΩ. If you have a tester you
 trust, measure one battery with both and adjust `lead` until they agree.
+
+**Current calibration (optional).** The shunt is a 1 % part, so readings can be off by up to about 1 %
+(0.15 mΩ on a 15 mΩ battery). To remove that, charge a battery at a steady 5 A or more with an accurate
+meter in series, compare it with the amps shown by `status`, and enter `cal` = true amps ÷ displayed amps
+(with `cal` at 1 while you measure). This only helps if the meter is better than 1 %; most clamp meters
+are not.
 
 **LED colours.** There are three LEDs (red, green, blue) side by side; "yellow" is red and
 green lit together, "cyan" is green and blue, and so on.
@@ -149,7 +157,8 @@ green lit together, "cyan" is green and blue, and so on.
 | Fast blue blink, then white flash | Charger disconnected and settling, then the pulse |
 | Green / yellow / red | Last result: good / marginal / replace |
 | Magenta | Last test failed (type `status`, or look at the hub page) |
-| Fast red blink | Load current did not stop. **Unplug the battery immediately**; do not wait for the fuse. Then replace the MOSFET. |
+| Fast red blink | Load current did not stop. **Unplug the battery immediately**; do not wait for the fuse. Then replace both MOSFETs. |
+| Steady red with fast magenta | One of the two load MOSFETs is shorted. The other still blocks, so nothing is flowing, but the node will not test again until both are replaced and the fault is cleared (`clear`, or the hub page). |
 | Blinks off briefly every 2 s | Charging current is flowing |
 | Fast white blink | "Blink LED" pressed on the hub page |
 
@@ -231,4 +240,5 @@ appears in the history table under its tag number, where Rename gives it a name.
 | `0x200 + id` | node → hub, 3× after each test | IR ×0.01 mΩ (u16, 0xFFFF = failed), open volts mV (u16), loaded volts mV (u16), pulse current in whole amps (u8; error code if failed), sequence number (u8) |
 | `0x080 + id`, or `0x080` for all | hub → node | command: 1 test, 2 charger (byte 1: 1 = hold disconnected, 0 = normal), 3 blink LED, 4 clear fault |
 
-State, flag and error values are in `firmware/include/config.h`.
+State, flag and error values (including `0x81` = one MOSFET shorted, error 8 = same, error 9 = battery
+collapsed during the pulse) are in `firmware/include/config.h`.

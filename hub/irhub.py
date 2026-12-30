@@ -24,10 +24,12 @@ import can
 # CAN protocol - must match firmware/include/config.h
 ID_CMD, ID_STATUS, ID_UID, ID_RESULT = 0x080, 0x100, 0x180, 0x200
 CMD_TEST, CMD_CHARGER, CMD_IDENTIFY, CMD_CLEAR_FAULT = 1, 2, 3, 4
-STATES = {0: "no battery", 1: "idle", 2: "charging", 3: "settling", 4: "testing", 0x80: "FAULT: load stuck on"}
+STATES = {0: "no battery", 1: "idle", 2: "charging", 3: "settling", 4: "testing", 0x80: "FAULT: load stuck on - unplug the battery",
+          0x81: "FAULT: load MOSFET shorted - replace Q1 and Q3"}
 ERRORS = {1: "battery voltage too low", 2: "MOSFET too hot", 3: "gate driver never turned on",
           4: "pulse current too low (load resistor / thermostat open?)", 5: "pulse current too high",
-          6: "no data from INA226", 7: "load current did not stop"}
+          6: "no data from INA226", 7: "load current did not stop - unplug the battery", 8: "one load MOSFET is shorted",
+          9: "battery collapsed under load"}
 
 GOOD_BELOW, WARN_BELOW = 15.0, 20.0   # mOhm; same defaults as the node LED
 NODE_TIMEOUT = 5.0                    # seconds without a status frame before a node shows offline

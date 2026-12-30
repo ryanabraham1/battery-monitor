@@ -66,8 +66,16 @@ def main():
     st = get("/api/state")
     assert st["batteries"][0]["tests"] == 2 and "load resistor" in st["nodes"][0]["last_error"], st
 
+    # MOSFET faults and a collapsed battery show up as such
+    node.status(state=0x81)
+    node.send(irhub.ID_RESULT, bytes([0xFF, 0xFF, 0, 0, 0, 0, 9, node.seq + 1]))
+    node.seq += 1
+    time.sleep(0.4)
+    n = [hub.nodes[3]["state"], irhub.STATES[0x81], irhub.ERRORS[8], get("/api/state")["nodes"][0]["last_error"]]
+    assert "shorted" in n[1] and "shorted" in n[2] and "collapsed" in n[3], n
+
     csv = urllib.request.urlopen("http://127.0.0.1:%d/api/export.csv" % PORT).read().decode()
-    assert csv.count("\n") == 4 and "Battery 7" in csv, csv
+    assert csv.count("\n") == 5 and "Battery 7" in csv, csv
     try:
         post("/api/cmd", {"node": 99, "cmd": "test"})
         raise AssertionError("bad node id accepted")

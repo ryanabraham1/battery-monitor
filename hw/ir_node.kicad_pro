@@ -306,6 +306,14 @@
       },
       {
         "netclass": "Power",
+        "pattern": "/GATE2"
+      },
+      {
+        "netclass": "Power",
+        "pattern": "/DRV2_OUT"
+      },
+      {
+        "netclass": "Power",
         "pattern": "/BUCK_SW"
       },
       {
@@ -335,6 +343,10 @@
       {
         "netclass": "HighCurrent",
         "pattern": "/LOAD_N"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "/LOAD_M"
       }
     ]
   },

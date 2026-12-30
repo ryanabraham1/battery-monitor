@@ -22,8 +22,8 @@ def pt(x, y):
 
 # ---------------------------------------------------------------- placement (x, y, rot, layer)
 PL = {
-    # 120 A loop, top band: BATT- lug, MOSFET, LOAD- lug, flyback diode, LOAD+ lug
-    "J2": (11, 10, 0), "Q1": (22, 12.54, 90), "J6": (33, 10, 0), "D2": (45.5, 10, 180), "J5": (57, 10, 0),
+    # 120 A loop, top band: BATT- lug, two MOSFETs in series, LOAD- lug, flyback diode, LOAD+ lug
+    "J2": (11, 10, 0), "Q1": (22, 12.54, 90), "Q3": (28.3, 12.54, 90), "J6": (37, 10, 0), "D2": (47, 10, 180), "J5": (57, 10, 0),
     # fuse row: BATT+ stud, (MIDI fuse bolted across), fuse stud B, shunt
     "J1": (11, 27, 0), "J14": (41, 27, 0), "R1": (51, 27, 0),
     "D3": (41, 19, 0), "C18": (63.5, 20, 270),
@@ -37,10 +37,12 @@ PL = {
     "R6": (18.6, 30.5, 0), "C2": (46, 39.5, 90), "C3": (56, 39.5, 90),
     "R7": (59.5, 38.5, 0), "R8": (59.5, 40.5, 0), "R9": (59.5, 42.5, 0),
     # gate drive (driver + one-shot mid-board; gate resistors and NTC at the MOSFET)
-    "U6": (51, 48.5, 0), "R12": (24.5, 18.6, 180), "R13": (20.5, 18.6, 0), "C9": (47.5, 47, 90),
+    "U6": (51, 48.5, 0), "R12": (23.6, 18.6, 180), "R13": (20.5, 18.6, 0), "C9": (47.5, 47, 90),
     "D6": (47.5, 51.5, 90), "R10": (44.5, 51, 90), "R11": (44.5, 46.5, 90), "J13": (38, 44.5, 0),
     "U5": (41, 54.5, 0), "R14": (46, 56, 0), "C10": (46, 58, 0), "C11": (37, 54.5, 90),
-    "R15": (37, 58.5, 0), "R16": (41, 58.5, 0), "TH1": (28.2, 18.6, 0), "R24": (31.4, 18.6, 0), "C17": (34.6, 18.6, 0),
+    "R15": (37, 58.5, 0), "R16": (41, 58.5, 0), "TH1": (26.7, 18.6, 0), "R24": (23.6, 20.3, 0), "C17": (26.7, 20.3, 0),
+    # second MOSFET: driver next to the first one, gate resistors at Q3
+    "U8": (57.7, 48.5, 0), "C20": (54.6, 47.4, 90), "R32": (57.7, 52, 0), "R30": (29.8, 18.6, 0), "R31": (32.9, 18.6, 0),
     # supply
     "D4": (64.4, 32.5, 90), "D5": (32.5, 72.5, 90),
     # buck (LMR51430): the input caps C19 (100 nF) and C5 (10 uF) sit side by side right at the VIN and GND
@@ -49,8 +51,8 @@ PL = {
     "C4": (75, 38, 90), "U4": (82, 40.3, 180), "C19": (84.85, 40.3, 270), "C5": (86.8, 40.3, 270),
     "C6": (84.3, 43.6, 0), "R28": (78.0, 37.75, 180), "R29": (78.0, 39.35, 180),
     "L1": (90.4, 40.3, 0), "C7": (93.8, 38, 90), "C8": (95.9, 38, 90),
-    # MCU
-    "U1": (15, 57, 0), "C13": (28, 44, 0), "C14": (28, 46.5, 0), "R17": (28, 49, 0), "C12": (28, 51, 0),
+    # MCU (C13/C14 decouple right at the module's 3V3 pin)
+    "U1": (15, 57, 0), "C13": (2.3, 52, 90), "C14": (4.2, 52, 90), "R17": (28, 49, 0), "C12": (28, 51, 0),
     "SW1": (30, 56, 90), "SW2": (30, 64, 90),
     "J7": (5, 39.5, 90),
     "J8": (41, 76.0, 0), "U7": (41, 66.5, 0), "R18": (35.5, 68, 90), "R19": (46.5, 68, 90),
@@ -58,7 +60,7 @@ PL = {
     "R25": (28, 35, 0), "R26": (28, 37, 0), "R27": (28, 39, 0),
     # CAN + NFC
     "J9": (55, 71.5, 0), "J10": (77.5, 71.5, 0),
-    "U3": (72, 50, 0), "C15": (77, 50, 90), "D7": (72, 56.5, 0), "R20": (77, 56.5, 0),
+    "U3": (72, 50, 0), "C15": (67.4, 50, 90), "D7": (72, 56.5, 0), "R20": (77, 56.5, 0),
     "JP1": (84, 51, 0),
     "J11": (89.9, 46, 270),
     "R21": (93.8, 51, 90), "R22": (96.3, 51, 90),
@@ -71,20 +73,24 @@ PL = {
 # copper pours: (net, layers, polygon pts, priority)
 ZONES = [
     ("VBAT_RAW", "FB", [(5.5, 21.5), (20.6, 21.5), (20.6, 25.5), (18.2, 25.5), (18.2, 32.5), (5.5, 32.5)], 5),
-    ("VBAT_F", "FB", [(35.5, 21.5), (36.6, 21.5), (36.6, 17), (40.6, 17), (40.6, 21.5), (49.3, 21.5), (49.3, 29),
+    ("VBAT_F", "FB", [(35.5, 21.5), (36.6, 21.5), (36.6, 17), (40.6, 17), (40.6, 21.5), (49.5, 21.5), (49.5, 29),
                       (46.5, 29), (46.5, 32.5), (35.5, 32.5)], 5),
-    ("VNODE", "FB", [(47.2, 4), (62, 4), (62, 8.8), (79.5, 8.8), (79.5, 13.2), (66.8, 13.2), (66.8, 19.2), (62, 19.2),
-                     (62, 28.4), (67, 28.4), (67, 31.4), (58.5, 31.4), (58.5, 29), (52.9, 29), (52.9, 16),
-                     (47.2, 16)], 5),
+    ("VNODE", "FB", [(48.4, 4), (62, 4), (62, 8.8), (79.5, 8.8), (79.5, 13.2), (66.8, 13.2), (66.8, 19.2), (62, 19.2),
+                     (62, 28.4), (67, 28.4), (67, 31.4), (58.5, 31.4), (58.5, 29), (52.5, 29), (52.5, 16),
+                     (48.4, 16)], 5),
     ("CHG_K", "FB", [(67.5, 14.2), (83.4, 14.2), (83.4, 21.6), (67.5, 21.6)], 5),
     ("CHG_P", "FB", [(84.6, 7), (97, 7), (97, 22), (84.6, 22)], 5),
-    ("LOAD_N", "FB", [(23.4, 4), (44, 4), (44, 16), (23.4, 16), (23.4, 11.1), (21.9, 11.1), (21.9, 8.9), (23.4, 8.9)], 5),
+    # Q1 drain -> Q3 source
+    ("LOAD_M", "FB", [(23.4, 4), (28.9, 4), (28.9, 8.5), (26.8, 8.5), (26.8, 16), (23.4, 16), (23.4, 11.1), (21.9, 11.1),
+                      (21.9, 8.9), (23.4, 8.9)], 5),
+    # Q3 drain -> LOAD- lug and flyback diode
+    ("LOAD_N", "FB", [(29.8, 4), (45.4, 4), (45.4, 16), (29.8, 16), (29.8, 11.1), (28.2, 11.1), (28.2, 8.9), (29.8, 8.9)], 5),
     ("GND", "F", [(0.4, 0.4), (BW - 0.4, 0.4), (BW - 0.4, BH - 0.4), (0.4, BH - 0.4)], 0),
     ("GND", "B", [(0.4, 0.4), (BW - 0.4, 0.4), (BW - 0.4, BH - 0.4), (0.4, BH - 0.4)], 0),
 ]
 
 # no foreign tracks may cut the main-current pours (both layers); (x0, y0, x1, y1)
-KEEPOUTS = [(5, 4, 20.5, 16), (23.6, 4, 44, 16), (47.2, 4, 62, 16), (62, 8.8, 79.5, 13.2), (54.8, 16, 62, 29),
+KEEPOUTS = [(5, 4, 20.5, 16), (23.6, 4, 26.8, 16), (30, 4, 45.4, 16), (48.4, 4, 62, 16), (62, 8.8, 79.5, 13.2), (54.8, 16, 62, 29),
             (36, 22, 47.2, 29), (36, 29, 46.5, 32.5), (36.6, 17, 40.6, 22), (67.5, 14.2, 83.4, 21.6), (84.6, 7, 97, 22),
             (5.5, 21.5, 18.2, 32.5), (62, 13.2, 66.8, 19.2), (58.5, 28.4, 67, 31.4)]
 
@@ -92,8 +98,8 @@ KEEPOUTS = [(5, 4, 20.5, 16), (23.6, 4, 44, 16), (47.2, 4, 62, 16), (62, 8.8, 79
 B_KEEPOUTS = [(76.2, 36.0, 97.6, 42.7), (79.5, 42.7, 88.0, 44.5)]
 
 NETCLASS = {
-    "Power": ["VIN_PROT", "VDRV", "VDRV_IN", "RLY_N", "GATE", "DRV_OUT", "BUCK_SW", "BUCK_BST"],
-    "HighCurrent": ["VBAT_RAW", "VBAT_F", "VNODE", "CHG_K", "CHG_P", "LOAD_N"],
+    "Power": ["VIN_PROT", "VDRV", "VDRV_IN", "RLY_N", "GATE", "DRV_OUT", "GATE2", "DRV2_OUT", "BUCK_SW", "BUCK_BST"],
+    "HighCurrent": ["VBAT_RAW", "VBAT_F", "VNODE", "CHG_K", "CHG_P", "LOAD_N", "LOAD_M"],
 }
 
 
@@ -225,6 +231,9 @@ def build(gnd_zones=True):
         if len(pl) > 2 and pl[2]:
             fp.SetOrientationDegrees(pl[2])
         fp.Value().SetVisible(False)
+        if p["ref"] == "C13":        # its label would run off the board edge
+            fp.Reference().SetPosition(pt(pl[0] + 0.9, pl[1] + 2.9))
+            fp.Reference().SetTextAngleDegrees(0)
     if missing:
         raise SystemExit("symbol pins without footprint pads: %s" % missing)
 
@@ -304,13 +313,17 @@ def track(b, nets, netname, pts, w=0.25, layer=pcbnew.F_Cu, lock=True):
 
 
 def kelvin(b, nets):
-    """Sense traces leave the INSIDE edges of the shunt pads and go straight to the filter resistors."""
+    """Sense traces leave the middle of the INSIDE edge of each shunt pad, run down between the pads and go straight
+    to the filter resistors. This is the tap point the shunt's datasheet
+    specifies. The pours stop short of it, so no load current flows past the tap: at 0.5 mOhm, even a small
+    piece of copper inside the measurement shows up as a gain error."""
     sx1, sy = padpos(b, "R1", "VBAT_F")
     sx2, _ = padpos(b, "R1", "VNODE")
+    mid = (sx1 + sx2) / 2
     ax, ay = padpos(b, "R4", "VBAT_F")
     bx, by = padpos(b, "R5", "VNODE")
-    track(b, nets, "VBAT_F", [(sx1 + 0.45, sy + 0.8), (sx1 + 0.45, sy + 2.2), (ax, sy + 3.2), (ax, ay)])
-    track(b, nets, "VNODE", [(sx2 - 0.45, sy + 0.8), (sx2 - 0.45, sy + 2.2), (bx, sy + 3.2), (bx, by)])
+    track(b, nets, "VBAT_F", [(sx1 + 1.3, sy), (mid - 0.28, sy), (mid - 0.28, sy + 2.6), (ax, sy + 3.7), (ax, ay)], w=0.2)
+    track(b, nets, "VNODE", [(sx2 - 1.3, sy), (mid + 0.28, sy), (mid + 0.28, sy + 2.6), (bx, sy + 3.7), (bx, by)], w=0.2)
 
 
 def padxy(b, ref, num):

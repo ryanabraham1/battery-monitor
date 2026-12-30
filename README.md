@@ -22,7 +22,8 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - 100 × 80 mm, 2 layers, 2 oz copper, four #10 mounting holes (0.196 in)
 - ESP32-S3 (radio unused), INA226 current/voltage monitor with a 0.5 mΩ Kelvin-sensed shunt
 - Charger relay on its normally-closed contact, so an unpowered node leaves the charger connected, with its own 10 A fuse
-- Pulse-load MOSFET with a hardware one-shot that cuts the load after ~220 ms even if firmware hangs
+- Two pulse-load MOSFETs in series, so one shorted MOSFET cannot leave the load on; firmware tests both before every
+  pulse, and a hardware one-shot cuts the load after ~220 ms even if firmware hangs
 - Two RJ45 jacks for daisy-chained CAN, USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
 - Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 0.1 Ω load bank) and two M5 studs that carry a 50 A MIDI fuse
 
@@ -78,16 +79,17 @@ in [docs/setup.md](docs/setup.md#1-everything-to-buy). In short:
 
 ```
 python tools/gen_sch.py     # schematic from tools/design.py
-python tools/route.py <freerouting.jar> [passes]   # place, autoroute, pour (current board: Freerouting 1.9.0, 60 passes)
+python tools/route.py <freerouting.jar> [passes]   # place, autoroute, pour (current board: Freerouting 1.9.0, 80 passes)
 python tools/gen_fab.py     # BOM, CPL, Gerbers, renders
-python tools/gen_case.py    # case STLs (needs: pip install manifold3d numpy pillow matplotlib)
+python tools/gen_case.py    # case STLs (needs: pip install "manifold3d<3.5" numpy pillow matplotlib)
 python hub/test_hub.py      # hub against a simulated node (needs: pip install python-can)
 ```
 
 The scripts run on Windows (KiCad's bundled Python) and on Linux (KiCad 9 from the
 `ppa:kicad/kicad-9.0-releases` PPA, system `python3`, `kicad-cli` on PATH, stock libraries in
 `/usr/share/kicad`). Set `KICAD_DIR`, `KICAD9_SYMBOL_DIR`, `KICAD9_FOOTPRINT_DIR` or `KICAD_CLI`
-if KiCad lives somewhere else. Between `gen_sch.py` and `route.py`, refresh the netlist and check ERC;
+if KiCad lives somewhere else. Freerouting needs a display; on a headless machine run
+`route.py` under `xvfb-run -a`. Between `gen_sch.py` and `route.py`, refresh the netlist and check ERC;
 after routing, check DRC:
 
 ```
