@@ -84,7 +84,10 @@ A fresh pulse needs a new low→high edge, so a hung pin cannot hold the load on
 (MOSFETs fail short) or a firmware crash-loop re-triggering pulses: either puts ~150 W into the
 resistor continuously. J13 lets a normally-closed thermostat on the resistor cut gate drive (covers
 the firmware case). For the shorted-FET case, put a **≥ 15 A normally-closed thermostat or thermal
-fuse (70–80 °C) in series with the resistor lead**, bonded to the resistor body.
+fuse (70–80 °C) in series with the resistor lead**, bonded to the resistor body. The 15 A fuse
+cannot clear this fault: ~12 A is below its rating, and a smaller fuse would not carry the 10 A charger
+path with margin. The cutoff needs a DC current rating; it is in the parts list and wiring steps in
+[setup.md](setup.md). No specific part has been selected or tested.
 
 **4.6 Copper (2 oz, both layers poured and stitched).** IPC-2221B external:
 I = 0.048·ΔT^0.44·A^0.725. For 15 A at ΔT = 20 °C: A = 448 mil² → **4.2 mm of 2 oz copper on one layer**.

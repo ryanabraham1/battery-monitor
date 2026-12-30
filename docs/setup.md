@@ -28,6 +28,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | ATO/ATC blade fuse, **15 A** | 1 | Plus spares | 0.50 |
 | Load resistor, **1 Ω 100 W**, aluminium-housed | 1 | Bolt it to a metal plate or heatsink | 6–10 |
 | Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse | 2 |
+| Thermal cutoff, 70–80 °C, one-shot or manual reset, rated **≥ 15 A DC at ≥ 16 V** | 1 | Required. Wired in the LOAD+ lead and bonded to the load resistor. The only thing that stops a shorted MOSFET, so check the datasheet for a DC rating | 2–10 |
 | JST-XH 2-pin plug with leads | 1 | For the thermostat | 0.50 |
 | Anderson SB50 housing + contacts for 10–12 AWG | 2 | One mates the battery, one mates the charger. Match the housing colour your team uses | 8 |
 | 10 AWG wire, red and black | ~0.5 m each | Battery and charger pigtails; keep the battery pigtail short | 4 |
@@ -82,7 +83,7 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
    |---|---|---|
    | BATT+ / BATT− | SB50 that mates the **battery** | 10 AWG, as short as practical |
    | CHG+ / CHG− | SB50 that mates the **charger** | 10 AWG |
-   | LOAD+ / LOAD− | the two lugs of the 1 Ω resistor | 14 AWG |
+   | LOAD+ / LOAD− | the two lugs of the 1 Ω resistor, with the thermal cutoff in series in the LOAD+ lead | 14 AWG |
 
    Polarity matters. The board has reverse-polarity protection on its own electronics, but a
    reversed battery with a charger attached is still a short through the charger.
@@ -90,7 +91,12 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
    series with the MOSFET's gate supply: if the resistor overheats it opens and no pulse can fire.
    With nothing plugged into J13 every test fails with "pulse current too low". R11 next to J13 is
    left unpopulated on purpose; bridging it bypasses the thermostat and is for bench testing only.
-5. Fit the 15 A fuse last.
+5. **Thermal cutoff (required).** Wire it in series between LOAD+ and the resistor and bond it to the
+   resistor body. If the MOSFET fails shorted, about 12 A flows continuously (~150 W into the resistor).
+   That is below the 15 A fuse's rating, so **the fuse will never open**, and the J13 thermostat cannot
+   help because it only removes the gate drive. This cutoff is what breaks the current. If it has
+   opened, tests fail with "pulse current too low"; find out why before resetting or replacing it.
+6. Fit the 15 A fuse last.
 
 ## 4. Flash and configure a node
 
@@ -134,7 +140,7 @@ green lit together, "cyan" is green and blue, and so on.
 | Fast blue blink, then white flash | Charger disconnected and settling, then the pulse |
 | Green / yellow / red | Last result: good / marginal / replace |
 | Magenta | Last test failed (type `status`, or look at the hub page) |
-| Fast red blink | Load current did not stop. Unplug the battery and inspect the MOSFET. |
+| Fast red blink | Load current did not stop. **Unplug the battery immediately**; the fuse will not open. Then replace the MOSFET. |
 | Blinks off briefly every 2 s | Charging current is flowing |
 | Fast white blink | "Blink LED" pressed on the hub page |
 

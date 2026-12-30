@@ -59,7 +59,7 @@ w("| What | Per board | Notes |")
 w("|---|---|---|")
 w("| Parts JLC places (%d part types) | $%.2f | %d of them are \"extended\" parts, about $3 each per order |" % (len(smt), smt_cost, n_ext))
 if REV_B:
-    w("| Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 60 A fuse) |")
+    w("| Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 50 A fuse) |")
 else:
     w("| Bare board | about $1–4 at 10 pcs | 100 × 80 mm, 2 layers. 2 oz copper is the design default; 1 oz is cheaper and is enough for chargers up to about 10 A (see README) |")
 w("")
@@ -89,8 +89,8 @@ w("|---|---|---|---|---|")
 if REV_B:
     w("| Load resistor, 0.2 Ω 100 W, aluminium-housed wirewound | 2 (in parallel) | $6–10 each | %s · %s · %s | 0.2 Ω (often written 0R2 or 0.2R), 100 W, gold aluminium case with two mounting holes |" % (
         amazon("0.2 ohm 100W aluminum shell wirewound resistor"), ali("0.2R 100W aluminum shell resistor"), digikey("HS100 0R2")))
-    w("| Bolt-down MIDI fuse, 60 A, 32 V or higher | 1 + spare | $3–5 | %s · %s | \"MIDI\" or \"AMI\" style, 30 mm between hole centres, M5 holes, 60 A |" % (
-        amazon("MIDI fuse 60A 32V bolt down"), digikey("MIDI fuse 60A 32V")))
+    w("| Bolt-down MIDI fuse, 50 A 32 V, Littelfuse 0498050.M | 1 + spare | $3–5 | %s · %s | Littelfuse 498 series, 50 A, M5 holes 30 mm apart. The pulse and fault timing was checked against this series only; do not substitute a generic fuse or a higher rating |" % (
+        amazon("Littelfuse 0498050.M MIDI fuse 50A"), digikey("0498050.M")))
 else:
     w("| Load resistor, 1 Ω 100 W, aluminium-housed wirewound | 1 | $3–10 | %s · %s · %s | 1 Ω (1R), 100 W, gold aluminium case with two mounting holes |" % (
         amazon("1 ohm 100W aluminum shell wirewound resistor"), ali("1R 100W aluminum shell resistor"), digikey("HS100 1R")))
@@ -98,6 +98,7 @@ w("| Thermostat, normally closed, opens at 70–80 °C (KSD9700 or KSD301) | 1 |
     amazon("KSD9700 normally closed 75C thermal switch"), ali("KSD9700 75C normally closed")))
 w("| JST-XH 2-pin plug with leads | 1 | $0.50 | %s | Plugs into J13; solder the thermostat to its leads |" % amazon("JST XH 2 pin connector with wire"))
 if not REV_B:
+    w("| Thermal cutoff for the load lead, opens at 70–80 °C, one-shot or manual reset | 1 + spare | $2–10 | %s | Required, separate from the J13 thermostat. Datasheet must state at least 15 A **DC** at 16 V or more; many cheap discs are rated for AC only |" % digikey("thermal cutoff 15A DC normally closed manual reset"))
     w("| ATO/ATC blade fuse, 15 A | 1 + spares | $0.50 | %s | Standard automotive blade fuse (regular size, not mini) |" % amazon("ATO ATC blade fuse 15A"))
 w("| Metal plate or heatsink for the resistor%s | 1 | scrap | – | Any aluminium offcut; the resistor must not be mounted on plastic or wood |" % ("s" if REV_B else ""))
 w("")
