@@ -1,7 +1,7 @@
 // FRC battery IR monitor node firmware (hardware rev B, 120 A pulse load).
 //
 // What it does:
-//   - reads battery voltage/current from the INA226 across the 1 mOhm shunt
+//   - reads battery voltage/current from the INA226 across the 0.5 mOhm shunt
 //   - if a PN532 NFC reader is plugged into J11, reads the battery's tag so results follow the battery;
 //     without one, results are reported per station
 //   - measures internal resistance: disconnect charger -> settle -> 100 ms ~110 A pulse ->

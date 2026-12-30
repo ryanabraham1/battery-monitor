@@ -201,7 +201,7 @@ POWER_FLAG_NETS = ["GND", "+3V3", "VIN_PROT", "VDRV"]
 HC_NETS = ["VBAT_RAW", "VBAT_F", "VNODE", "CHG_K", "CHG_P", "LOAD_N", "GND"]
 
 NOTES = {
-    "1": "REV B, 120 A PULSE. BATT+ ring terminal and one end of a bolt-down MIDI fuse (60 A, off-board part) "
+    "1": "REV B, 120 A PULSE. BATT+ ring terminal and one end of a bolt-down MIDI fuse (50 A, off-board part) "
          "share stud J1; the other fuse end bolts to J14. J14 -> R1 0.5 mOhm shunt -> VNODE. Q1 switches the "
          "off-board ~0.1 Ohm load (LOAD+/LOAD-) right next to the BATT- lug. D2 freewheels the load leads, C18 and "
          "D3 absorb battery-lead inductance at turn-off. Charger joins VNODE through K1 normally-closed contact "

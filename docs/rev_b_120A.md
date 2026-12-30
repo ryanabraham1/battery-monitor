@@ -14,7 +14,7 @@ could look up; the items in "Check before trusting it" are the ones I could not 
 |---|---|---|
 | Pulse current | ~12 A | ~105 A with 0.1 Ω, ~123 A with 0.083 Ω |
 | Load (off-board) | 1 × 1 Ω 100 W | 2 × 0.2 Ω 100 W in parallel (or 3 × 0.25 Ω for the full 120 A) |
-| Battery fuse | 15 A ATO blade in an on-board holder | 60 A bolt-down MIDI fuse across two M5 studs on the board |
+| Battery fuse | 15 A ATO blade in an on-board holder | 50 A bolt-down MIDI fuse (Littelfuse 0498050.M) across two M5 studs on the board |
 | Charger fuse | shared with the battery fuse | its own 10 A SMD fuse (F1) |
 | Shunt R1 | 1 mΩ | 0.5 mΩ 3 W (INA226 full scale 164 A) |
 | Flyback diode D2 | SS54, SMA | SS56C, SMC (150 A surge rating) |
@@ -29,7 +29,7 @@ could look up; the items in "Check before trusting it" are the ones I could not 
 
 ```
 BATT+ ring terminal ─┐
-                     ├─ stud J1 ══ MIDI fuse 60 A ══ stud J14 ── R1 0.5 mΩ ── VNODE ── LOAD+ lug
+                     ├─ stud J1 ══ MIDI fuse 50 A ══ stud J14 ── R1 0.5 mΩ ── VNODE ── LOAD+ lug
 BATT+ voltage sense ─┘                                                          │
                                                                     load bank 0.1 Ω (off-board)
                                                                                 │
@@ -76,17 +76,34 @@ ground-return error also shrinks: the MOSFET source is 5 mm from the BATT− lug
 copper) instead of crossing the board. Lead and contact resistance between the lugs and the
 battery is still included in the reading and is still removed with the `lead` setting.
 
-**Fuse.** A 0.1 s pulse at 120 A is 200 % of a 60 A fuse. MIDI-type fuses are slow at 200 %
-(typically one to tens of seconds to open), so normal pulses use a small fraction of the fuse's
-melting energy. A shorted MOSFET leaves 100+ A flowing continuously, which opens the fuse; until
-it does, the load bank is absorbing over 1 kW.
+**Fuse.** Littelfuse 0498050.M (MIDI 498 series, 50 A), checked against the
+[series datasheet](https://static.chipdip.ru/lib/600/DOC012600424.pdf). Its opening-time limits for 30–125 A parts are:
+
+| % of rating | Minimum | Maximum |
+|---|---|---|
+| 150 % | 90 s | 3600 s |
+| 200 % | 3 s | 100 s |
+| 300 % | 0.3 s | 3 s |
+
+- *Pulse:* the rating falls to about 94.5 % at 80 °C ambient (47 A), so 120 A is about 254 %. Even the
+  300 % minimum of 0.3 s is longer than the 0.1 s pulse and the ~0.22 s one-shot limit. The pulse is
+  1 440 A²s against a listed I²t of 13 000 A²s (11 %); a one-shot-limited pulse is about 24 %.
+- *Stuck MOSFET, healthy battery:* 106 A is 212 %, so the fuse opens within 100 s. A 60 A fuse would
+  sit at 177 %, where the datasheet does not guarantee that.
+- *Stuck MOSFET, weak battery:* 85 A is 170 %, between the 150 % and 200 % rows, so there is no
+  guaranteed limit under 100 s and it could take many minutes.
+
+**Known limitation.** The fuse is the only automatic protection against a shorted MOSFET, and it is
+slow: 100 s at about 1.1 kW is roughly 110 kJ into two 100 W resistors. The thermostat and the
+one-shot only remove gate drive, so neither can stop it. Until there is a second way to break the
+load current (for example a contactor in the LOAD+ lead), do not leave a node unattended with a
+battery connected, and unplug the battery at once on a fast red blink.
 
 ## Check before trusting it
 
-1. **Fuse time-current curve.** I did not read a datasheet curve for a specific 60 A MIDI fuse.
-   Confirm that the one you buy takes well over 1 s to open at 120 A (so pulses do not age it) and
-   opens within a few tens of seconds at 100 A (so a stuck MOSFET is cleared). If pulses blow it,
-   go to 70 or 80 A.
+1. **Fuse part.** The timing above is for the Littelfuse 498 series only. Do not fit a generic fuse, or
+   a higher rating if one blows: that makes a stuck MOSFET slower to clear. The datasheet gives no
+   figure for ageing over many pulses, so inspect or replace the fuse if tests start failing.
 2. **Load resistor pulse rating.** 100 W aluminium-housed wirewound resistors normally tolerate
    short overloads of this size, but check the pulse/overload figure for the exact part: each of
    two resistors sees about 600 W for 0.1 s (60 J).
@@ -120,4 +137,5 @@ logic or CCA estimate, only resistance, voltage, a charge estimate and a verdict
 
 The price is a hotter, higher-energy fault case. With rev A a stuck MOSFET dissipates 144 W in
 the resistor; with rev B it is over 1 kW until the fuse opens. Mount the load bank on metal, away
-from anything that burns, and fit the thermostat (it is required on this board).
+from anything that burns, and fit the thermostat (it is required on this board, but it does not
+protect against a shorted MOSFET).

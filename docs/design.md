@@ -1,5 +1,8 @@
 # FRC Battery IR Monitor Node — design document (rev A)
 
+> This describes rev A (12 A pulse, 1 mΩ shunt, 15 A fuse). For the rev B high-current path
+> (120 A pulse, 0.5 mΩ shunt, 50 A fuse), see [rev_b_120A.md](rev_b_120A.md).
+
 Inline node: charger → [node] → battery. Identifies the battery by NFC, measures internal
 resistance with a 12 A / 100 ms pulse, reports over CAN. Scope of this revision: hardware only
 (schematic, BOM, layout, fab files). Firmware and bring-up were dropped from scope on request.

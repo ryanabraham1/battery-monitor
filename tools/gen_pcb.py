@@ -427,7 +427,7 @@ def silk(b):
         x, y = PL[ref][0], PL[ref][1]
         txt(label, x + dx, y + dy, 1.3)
     txt("FRC BATTERY IR NODE  rev B 120A", 22, 78.3, 1.3)
-    txt("F2: 60A MIDI FUSE BOLTS HERE", 26, 27, 1.0)
+    txt("F2: 50A MIDI FUSE BOLTS HERE", 26, 27, 1.0)
     txt("F1 10A", 85.4, 23.6, 0.9)
     txt("CAN A", 55, 61.5, 1.0); txt("CAN B", 77.5, 61.5, 1.0)
     txt("TERM", 84, 47, 0.9); txt("NFC", 95, 47.3, 0.9); txt("TSW", 38, 48.3, 0.9)

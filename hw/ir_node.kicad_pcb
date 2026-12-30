@@ -20570,7 +20570,7 @@
 			)
 		)
 	)
-	(gr_text "F2: 60A MIDI FUSE BOLTS HERE"
+	(gr_text "F2: 50A MIDI FUSE BOLTS HERE"
 		(at 126 77 0)
 		(layer "F.SilkS")
 		(uuid "6cb53edf-8f57-47f3-840d-168a6c03b96b")

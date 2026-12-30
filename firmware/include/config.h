@@ -27,7 +27,7 @@
 #define PULSE_MS         100     // firmware pulse length
 #define PULSE_SKIP_MS    40      // ignore samples before this (lead inductance, driver rise, averaging window)
 #define BASELINE_SAMPLES 16
-#define MIN_TEST_GAP_MS  30000   // duty limit for the load resistors and the 60 A fuse
+#define MIN_TEST_GAP_MS  30000   // duty limit for the load resistors and the 50 A fuse
 #define MIN_TEST_VOLTS   10.5f
 #define MAX_FET_TEMP_C   80
 #define DI_MIN_A         60.0f   // below this the load bank / thermostat is open or a lug is loose

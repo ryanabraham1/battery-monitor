@@ -1,6 +1,6 @@
 """Generate the 3D-printable enclosure parts as STL files in case/.
 
-    pip install manifold3d numpy pillow matplotlib
+    pip install "manifold3d<3.5" numpy pillow matplotlib
     python tools/gen_case.py
 
 Parts (all print without supports, flat face on the bed, in the orientation they are saved):
@@ -156,7 +156,7 @@ def node_lid():
     d = 0.6
     for s, x, py, size, al in [("BATT −", 3, 10, 4.2, "left"), ("BATT +", 3, 18.5, 4.2, "left"),
                                ("CHG +", 97, 13, 4.2, "right"), ("CHG −", 97, 30, 4.2, "right"),
-                               ("LOAD −", 33, 4.5, 4.0, "center"), ("LOAD +", 57, 4.5, 4.0, "center"), ("FUSE 60A", 46, 27, 3.6, "left"),
+                               ("LOAD −", 33, 4.5, 4.0, "center"), ("LOAD +", 57, 4.5, 4.0, "center"), ("FUSE 50A", 46, 27, 3.6, "left"),
                                ("USB", 41, 75.5, 3.6, "center"), ("CAN", 58.57, 75.5, 3.6, "center"),
                                ("CAN", 81.07, 75.5, 3.6, "center"), ("NFC", 97, 52, 3.6, "right"),
                                ("BOOT", 33.5, 56, 3.0, "left"), ("RST", 33.5, 64, 3.0, "left"),
@@ -171,12 +171,16 @@ def pcb_mock():
     parts = [pbox(0, BW, 0, BH, z - PCB_T, z)]
     slab_top = pbox(0, BW, 0, BH, z, z + 3.5)               # generic SMT height everywhere
     slab_bot = pbox(0, BW, 0, BH, z - PCB_T - 4.5, z - PCB_T)  # leads and nuts underneath
+    keep = []
     for hx, hy in HOLES:
         k = pbox(hx - 4.85, hx + 4.85, hy - 4.85, hy + 4.85, 0, 60)
         k += pbox(-1 if hx < 50 else hx - 4.85, hx + 4.85 if hx < 50 else BW + 1,
                   -1 if hy < 40 else hy - 4.85, hy + 4.85 if hy < 40 else BH + 1, 0, 60)
-        slab_top -= k
-        slab_bot -= k
+        keep.append(k)
+    # one subtraction: chaining "slab -= k" here makes manifold3d (3.2-3.4) drop some of the corners
+    corners = Manifold.batch_boolean(keep, OpType.Add)
+    slab_top -= corners
+    slab_bot -= corners
     parts += [slab_top, slab_bot]
     parts.append(pbox(67.2, 80.4, 4.2, 33.7, z, z + 16.0))      # relay
     parts.append(pbox(15.0, 37.0, 20.8, 33.2, z + 3.0, z + 14.0))   # MIDI fuse body on its spacer nuts

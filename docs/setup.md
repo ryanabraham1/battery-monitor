@@ -28,7 +28,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 |---|---|---|---|
 | Assembled PCB from JLCPCB | 1 | `fab/` files; see README for ordering | 30–45 |
 | Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, MOSFET, RJ45 ×2, headers | (in BOM) |
-| Bolt-down **MIDI fuse, 60 A**, 32 V or higher (30 mm hole spacing) | 1 | Plus a spare. Bolts across the two M5 studs on the board | 3–5 |
+| Bolt-down **MIDI fuse, 50 A** 32 V, Littelfuse 0498050.M | 1 | Plus a spare. Do not fit a higher rating or a generic fuse. Bolts across the two M5 studs on the board | 3–5 |
 | M5 × 20 bolts, 2 plain nuts + 1 lock nut each, washers | 2 sets | Fuse studs: bolt from below, nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 1 |
 | Load resistor, **0.2 Ω 100 W**, aluminium-housed | 2 | Wired in parallel (0.1 Ω, about 105 A). Use three 0.25 Ω instead for about 120 A. Bolt them to a metal plate | 12–20 |
 | Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse | 2 |
@@ -96,11 +96,16 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
 
    Polarity matters. The board has reverse-polarity protection on its own electronics, but a
    reversed battery with a charger attached is still a short through the charger.
-4. Bolt the 60 A fuse on last.
+4. Bolt the 50 A fuse on last.
 5. **Thermostat (required).** Fix it to the body of the load resistor and plug it into J13. It sits in
    series with the MOSFET's gate supply: if the resistor overheats it opens and no pulse can fire.
    With nothing plugged into J13 every test fails with "pulse current too low". R11 next to J13 is
    left unpopulated on purpose; bridging it bypasses the thermostat and is for bench testing only.
+   The thermostat **cannot stop a shorted MOSFET**, because it only removes the gate drive.
+
+> **Stuck MOSFET (fast red blink): unplug the battery immediately.** The load bank is dissipating up
+> to about 1.1 kW. The fuse can take up to 100 s to open with a healthy battery, and longer with a
+> weak one. Do not leave a node unattended with a battery connected.
 
 ## 4. Flash and configure a node
 
@@ -144,7 +149,7 @@ green lit together, "cyan" is green and blue, and so on.
 | Fast blue blink, then white flash | Charger disconnected and settling, then the pulse |
 | Green / yellow / red | Last result: good / marginal / replace |
 | Magenta | Last test failed (type `status`, or look at the hub page) |
-| Fast red blink | Load current did not stop. Unplug the battery and inspect the MOSFET. |
+| Fast red blink | Load current did not stop. **Unplug the battery immediately**; do not wait for the fuse. Then replace the MOSFET. |
 | Blinks off briefly every 2 s | Charging current is flowing |
 | Fast white blink | "Blink LED" pressed on the hub page |
 

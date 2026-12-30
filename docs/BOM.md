@@ -13,7 +13,7 @@ assembly. Order page: [jlcpcb.com](https://jlcpcb.com/). JLC supplies and places
 | What | Per board | Notes |
 |---|---|---|
 | Parts JLC places (42 part types) | $9.79 | 19 of them are "extended" parts, about $3 each per order |
-| Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 60 A fuse) |
+| Bare board | about $3–4 at 10 pcs | 100 × 80 mm, 2 layers, **2 oz copper** (needed for the 120 A pulse and 50 A fuse) |
 
 ## 2. Hand-solder parts for the board
 
@@ -39,7 +39,7 @@ Hand-solder parts total: **$4.64 per board**.
 | Part | Qty | About | Buy | What to check in the listing |
 |---|---|---|---|---|
 | Load resistor, 0.2 Ω 100 W, aluminium-housed wirewound | 2 (in parallel) | $6–10 each | [Amazon](https://www.amazon.com/s?k=0.2+ohm+100W+aluminum+shell+wirewound+resistor) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=0.2R+100W+aluminum+shell+resistor) · [Digi-Key](https://www.digikey.com/en/products/result?keywords=HS100+0R2) | 0.2 Ω (often written 0R2 or 0.2R), 100 W, gold aluminium case with two mounting holes |
-| Bolt-down MIDI fuse, 60 A, 32 V or higher | 1 + spare | $3–5 | [Amazon](https://www.amazon.com/s?k=MIDI+fuse+60A+32V+bolt+down) · [Digi-Key](https://www.digikey.com/en/products/result?keywords=MIDI+fuse+60A+32V) | "MIDI" or "AMI" style, 30 mm between hole centres, M5 holes, 60 A |
+| Bolt-down MIDI fuse, 50 A 32 V, Littelfuse 0498050.M | 1 + spare | $3–5 | [Amazon](https://www.amazon.com/s?k=Littelfuse+0498050.M+MIDI+fuse+50A) · [Digi-Key](https://www.digikey.com/en/products/result?keywords=0498050.M) | Littelfuse 498 series, 50 A, M5 holes 30 mm apart. The pulse and fault timing was checked against this series only; do not substitute a generic fuse or a higher rating |
 | Thermostat, normally closed, opens at 70–80 °C (KSD9700 or KSD301) | 1 | $1–2 | [Amazon](https://www.amazon.com/s?k=KSD9700+normally+closed+75C+thermal+switch) · [AliExpress](https://www.aliexpress.com/wholesale?SearchText=KSD9700+75C+normally+closed) | "Normally closed" / NC, 70–80 °C. Required: the node will not pulse without it |
 | JST-XH 2-pin plug with leads | 1 | $0.50 | [Amazon](https://www.amazon.com/s?k=JST+XH+2+pin+connector+with+wire) | Plugs into J13; solder the thermostat to its leads |
 | Metal plate or heatsink for the resistors | 1 | scrap | – | Any aluminium offcut; the resistor must not be mounted on plastic or wood |
