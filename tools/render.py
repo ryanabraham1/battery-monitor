@@ -1,5 +1,5 @@
 """Quick PIL renderer for review images.
-usage: python render.py board.kicad_pcb out.png [mode] [x0 y0 x1 y1]   (mode: place | top | bottom | both)
+usage: python render.py board.kicad_pcb out.png [mode] [x0 y0 x1 y1]   (mode: place | top | in1 | in2 | bottom | both)
 """
 import sys, os
 import wx
@@ -8,7 +8,7 @@ import pcbnew
 from pcbnew import ToMM
 from PIL import Image, ImageDraw, ImageFont
 
-OX, OY, BW, BH = 100.0, 50.0, 100.0, 80.0
+OX, OY, BW, BH = 100.0, 50.0, 100.0, 90.0
 
 
 def render(board_path, out, mode="place", win=None, S=14):
@@ -28,8 +28,8 @@ def render(board_path, out, mode="place", win=None, S=14):
     def Y(v):
         return (ToMM(v) - OY - y0) * S
 
-    COL = {pcbnew.F_Cu: (200, 60, 60), pcbnew.B_Cu: (60, 110, 220)}
-    layers = {"place": [pcbnew.F_Cu], "top": [pcbnew.F_Cu], "bottom": [pcbnew.B_Cu],
+    COL = {pcbnew.F_Cu: (200, 60, 60), pcbnew.B_Cu: (60, 110, 220), pcbnew.In1_Cu: (90, 170, 90), pcbnew.In2_Cu: (200, 150, 50)}
+    layers = {"place": [pcbnew.F_Cu], "top": [pcbnew.F_Cu], "bottom": [pcbnew.B_Cu], "in1": [pcbnew.In1_Cu], "in2": [pcbnew.In2_Cu],
               "both": [pcbnew.B_Cu, pcbnew.F_Cu]}[mode]
     dr.rectangle([X(pcbnew.FromMM(OX)), Y(pcbnew.FromMM(OY)), X(pcbnew.FromMM(OX + BW)), Y(pcbnew.FromMM(OY + BH))],
                  outline=(230, 230, 80), width=2)

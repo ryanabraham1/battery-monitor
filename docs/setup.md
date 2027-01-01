@@ -1,5 +1,8 @@
 # Setup guide: from boxes of parts to a working pit system
 
+**This is the 12 A build (PCB rev C).** The 120 A build of the same board is on the `rev-b-120a-pcbway` branch.
+Read [review_response.md](review_response.md#still-to-be-checked-on-a-real-board) before the first pulse.
+
 Nothing here has been run on real hardware yet. The firmware compiles and the hub passes its
 simulated-node test, but expect some bring-up debugging on the first board.
 
@@ -23,17 +26,20 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 
 | Item | Qty | Notes | ~USD |
 |---|---|---|---|
-| Assembled PCB from JLCPCB | 1 | `fab/` files; see README for ordering | 30–45 |
-| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, fuse holder, MOSFET, RJ45 ×2, headers | (in BOM) |
-| ATO/ATC blade fuse, **15 A** | 1 | Plus spares | 0.50 |
+| Assembled PCB from PCBWay | 1 | `fab/` files; see README for ordering | 30–45 |
+| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, RJ45 ×2, JST-XH ×2, headers | (in BOM) |
+| Bolt-down **MIDI fuse, 30 A**, 32 V, Littelfuse 498 series (30 mm hole spacing) | 1 | Plus a spare. Bolts across the two M5 studs on the board | 3–5 |
+| M5 × 20 hex bolts, each with a **brass M5 nut (4.7 mm thick)**, a lock nut and 2 washers | 2 sets | Fuse studs: washer and bolt from below, brass nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 2 |
+| Heat-shrink tube | – | Over the barrel of every ring terminal | 1 |
 | Load resistor, **1 Ω 100 W**, aluminium-housed | 1 | Bolt it to a metal plate or heatsink | 6–10 |
 | Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse | 2 |
+| Thermal cut-off, **normally closed, 15 A or more**, 70–80 °C (KSD301 bolt-down, 16 A) | 1 | Required. In series with the load resistor lead and bolted to the resistor. It is the only thing that stops a shorted MOSFET, because 12 A never blows the 30 A fuse | 3 |
 | JST-XH 2-pin plug with leads | 1 | For the thermostat | 0.50 |
 | Anderson SB50 housing + contacts for 10–12 AWG | 2 | One mates the battery, one mates the charger. Match the housing colour your team uses | 8 |
 | 10 AWG wire, red and black | ~0.5 m each | Battery and charger pigtails; keep the battery pigtail short | 4 |
 | 14 AWG wire | ~0.5 m | Node to load resistor | 1 |
-| Ring terminals, M4 (#8) stud | 6 | 4 for 10–12 AWG (yellow), 2 for 14–16 AWG (blue) | 2 |
-| M4 × 10 screws, nuts, lock washers | 6 each | Bolt the ring terminals to the PCB pads | 1 |
+| Ring terminals: 10–12 AWG M5 (1), 10–12 AWG M4 (3), 14–16 AWG M4 (2) | 6 | BATT+ goes on the M5 fuse stud; everything else is M4 | 2 |
+| M4 × 16 hex bolts, lock nuts, washers | 5 sets | Bolt the ring terminals to the PCB pads | 1 |
 | #10-32 × 5/8 in screws | 4 | Case: up through base and PCB into the lid | 0.50 |
 | Screws to mount the case and resistor plate | a few | Up to M4 through the case ears | 0.50 |
 | Ethernet patch cable (Cat5e or better) | 1 | To the next node or the hub. Length to suit; keep the whole chain under ~50 m | 2 |
@@ -65,7 +71,7 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
 
 - The four #10-32 × 5/8 in screws go in from underneath: through the base, through the PCB's corner
   holes, and self-tap into the lid's corner posts. Don't overtighten.
-- Lid openings: fuse window, a window over the three status LEDs, two pin holes for BOOT and
+- Lid openings: a window over the fuse, a window over the three status LEDs, two pin holes for BOOT and
   RESET (press with a paperclip), and wire slots labelled on the lid. The LEDs sit on the board,
   so they are easiest to see from above.
 - To change any dimension, edit the parameters at the top of `tools/gen_case.py` and rerun it.
@@ -73,24 +79,33 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
 
 ## 3. Build a node
 
-1. Solder the through-hole parts onto the JLC-assembled board.
+1. Solder the through-hole parts onto the assembled board.
 2. Before connecting a battery: plug in USB-C only and flash the firmware (section 4). The
    console should answer `status`.
 3. Crimp ring terminals and bolt the wires on. The lid and the PCB silkscreen label every pad:
 
    | Pads | Goes to | Wire |
    |---|---|---|
-   | BATT+ / BATT− | SB50 that mates the **battery** | 10 AWG, as short as practical |
+   | BATT+ (M5 fuse stud) / BATT− | SB50 that mates the **battery** | 10 AWG, as short as practical |
    | CHG+ / CHG− | SB50 that mates the **charger** | 10 AWG |
    | LOAD+ / LOAD− | the two lugs of the 1 Ω resistor | 14 AWG |
 
+   Fuse studs: M5 bolt up from under the board, a brass nut tightened onto the pad, then the
+   fuse, then (on the BATT+ stud) the battery ring terminal, washer and lock nut. The nut under
+   the fuse is a spacer so the fuse body clears the board; use brass, it carries the current.
+
+   Slide heat-shrink over every ring-terminal barrel, and run each wire straight out to its slot. The 3D view
+   `renders/3d_assembled.png` shows the lugs, bolts and wires in place.
+
    Polarity matters. The board has reverse-polarity protection on its own electronics, but a
    reversed battery with a charger attached is still a short through the charger.
-4. **Thermostat (required).** Fix it to the body of the load resistor and plug it into J13. It sits in
+4. Bolt the 30 A fuse on last.
+5. **Series thermal cut-off (required).** Bolt it to the load resistor and wire it between LOAD+ and the resistor, so the
+   load current runs through it. If the MOSFET ever fails shorted, this is what switches the resistor off.
+6. **Thermostat (required).** Fix it to the body of the load resistor and plug it into J13. It sits in
    series with the MOSFET's gate supply: if the resistor overheats it opens and no pulse can fire.
    With nothing plugged into J13 every test fails with "pulse current too low". R11 next to J13 is
    left unpopulated on purpose; bridging it bypasses the thermostat and is for bench testing only.
-5. Fit the 15 A fuse last.
 
 ## 4. Flash and configure a node
 
@@ -104,7 +119,7 @@ pio run -t upload
 pio device monitor
 ```
 
-If the upload can't find the board, hold BOOT, tap RESET, release BOOT, and try again.
+BOOT and RESET are only for flashing; nothing in normal use needs them. If the upload can't find the board, hold BOOT, tap RESET, release BOOT, and try again.
 
 In the monitor, type `help`. The settings that matter:
 
@@ -112,7 +127,7 @@ In the monitor, type `help`. The settings that matter:
 |---|---|
 | `id 3` | CAN id, 1–31. **Every node needs a different one.** |
 | `test` | Run an IR test now |
-| `status` | Readings, detected hardware, last result |
+| `status` | Readings, four board temperatures, detected hardware, last result |
 | `lead 2.4` | Milliohms to subtract for your pigtail (below) |
 | `auto 30` | Retest every N minutes while a battery is connected (0 = only on arrival / on command) |
 | `settle 5` | Seconds to rest after disconnecting the charger before the pulse |
@@ -120,9 +135,13 @@ In the monitor, type `help`. The settings that matter:
 
 **Lead resistance.** The node measures voltage at its own BATT pads, so the pigtail and SB50
 contacts between the pads and the battery are included in the reading. Estimate it and enter it
-with `lead`: 10 AWG is about 3.3 mΩ per metre, both conductors count, plus roughly 0.2 mΩ per
-SB50 contact. A 30 cm pigtail is about 0.6 m × 3.3 + 0.4 ≈ 2.4 mΩ. If you have a tester you
+with `lead`: 10 AWG is about 3.3 mΩ per metre, both conductors count, plus roughly
+0.2 mΩ per SB50 contact. A 30 cm pigtail is about 0.6 m × 3.3 + 0.4 ≈ 2.4 mΩ. If you have a tester you
 trust, measure one battery with both and adjust `lead` until they agree.
+
+**Temperature.** If the shunt, the battery stud or the charger fuse and relay pass 85 °C, the node disconnects the
+charger and refuses to pulse until all are below 65 °C, and the hub page says so. The usual cause is a loose bolt.
+If a sensor itself fails, the node refuses to test and the hub says so; `status` shows which one reads −128.
 
 **LED colours.** There are three LEDs (red, green, blue) side by side; "yellow" is red and
 green lit together, "cyan" is green and blue, and so on.
@@ -211,9 +230,10 @@ appears in the history table under its tag number, where Rename gives it a name.
 
 | Id | Direction | Bytes |
 |---|---|---|
-| `0x100 + id` | node → hub, 1 Hz | state, flags, voltage mV (u16), current ×10 mA (i16, + = discharge), reserved (0x80), MOSFET °C (i8) |
+| `0x100 + id` | node → hub, 1 Hz | state, flags, voltage mV (u16), current ×10 mA (i16, + = discharge), hottest of shunt / battery stud / charger path °C (i8), MOSFET °C (i8); −128 = sensor open, 127 = shorted or very hot |
 | `0x180 + id` | node → hub, on change and every 5 s (only sent meaningfully with an NFC reader) | tag UID length (0 = none), then up to 7 UID bytes |
-| `0x200 + id` | node → hub, 3× after each test | IR ×0.01 mΩ (u16, 0xFFFF = failed), open volts mV (u16), loaded volts mV (u16), pulse current ×0.1 A (u8; error code if failed), sequence number (u8) |
+| `0x200 + id` | node → hub, 3× after each test | IR ×0.01 mΩ (u16, 0xFFFF = failed), open volts mV (u16), loaded volts mV (u16), pulse current (u8: whole amps from a 120 A build, tenths of an amp from a 12 A build; error code if failed), sequence number (u8) |
 | `0x080 + id`, or `0x080` for all | hub → node | command: 1 test, 2 charger (byte 1: 1 = hold disconnected, 0 = normal), 3 blink LED, 4 clear fault |
 
+Flag bit `0x80` is set by a 120 A build. The hub uses it to scale the pulse current, so both builds can share one bus.
 State, flag and error values are in `firmware/include/config.h`.

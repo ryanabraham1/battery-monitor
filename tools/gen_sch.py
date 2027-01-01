@@ -57,6 +57,11 @@ CUSTOM = {
         ("1", "VDD", "power_in", "T", 0), ("2", "GND", "power_in", "B", 0),
         ("3", "IN+", "input", "L", 0), ("4", "IN-", "input", "L", 1), ("5", "OUT", "output", "R", 0)],
         desc="4 A single low-side gate driver, SOT-23-5 (TI SLUSAY4 pinout)"),
+    "IRNode:IRL40SC228": custom_symbol("IRL40SC228", "Q", [
+        ("1", "G", "input", "L", 0), ("4", "D (tab)", "passive", "R", 0),
+        ("2", "S", "passive", "L", 1), ("3", "S", "passive", "L", 2), ("5", "S", "passive", "R", 1),
+        ("6", "S", "passive", "R", 2), ("7", "S", "passive", "R", 3)],
+        desc="N-MOSFET 40 V 0.5 mOhm logic level, D2PAK-7"),
     "IRNode:PESD2CAN": custom_symbol("PESD2CAN", "D", [
         ("1", "CANH", "passive", "L", 0), ("2", "CANL", "passive", "L", 1), ("3", "GND", "passive", "R", 0)],
         desc="Dual bidirectional CAN ESD diode, SOT-23"),
@@ -236,7 +241,7 @@ print("sheet extents: max y = %.0f (page %d), last column %d" % (maxy, PAGE_H, c
 
 sch = ["kicad_sch", ["version", 20250114], ["generator", Q("eeschema")], ["generator_version", Q("9.0")],
        ["uuid", Q(ROOT)], ["paper", Q("A1")],
-       ["title_block", ["title", Q("FRC Battery IR Monitor Node")], ["date", Q("2026-11-14")], ["rev", Q("A")],
+       ["title_block", ["title", Q("FRC Battery IR Monitor Node")], ["date", Q("2026-12-31")], ["rev", Q("%s, %s A build" % (D.PCB_REV, D.BUILD[:-1]))],
         ["company", Q("generated from tools/design.py")],
         ["comment", 1, Q("charger -> [node] -> battery; pulse-load IR test; CAN to pit hub")]],
        ["lib_symbols"] + [libsyms[k] for k in sorted(libsyms)]] + items + [
