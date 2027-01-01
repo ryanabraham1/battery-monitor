@@ -14,7 +14,7 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - **[docs/setup.md](docs/setup.md): full shopping list (including the Pi and CAN HAT), assembly,
   flashing, hub install, CAN wiring.** Start here.
 - [docs/requirements.md](docs/requirements.md): ranges, resolution, currents, fuse, temperatures, stack-up and impedance.
-- [docs/review_response.md](docs/review_response.md): the outside design review, comment by comment, and what rev C changed.
+- [docs/review_response.md](docs/review_response.md): both outside design reviews, comment by comment, and what rev C changed.
 - [docs/rev_b_120A.md](docs/rev_b_120A.md): how the 120 A build differs from the 12 A build (the `main` branch), its
   calculations, and what to check before the first pulse.
 - [docs/design.md](docs/design.md): 12 A build calculations, parts that differ from the original brief, open questions.
@@ -25,8 +25,8 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - ESP32-S3 (radio unused), INA226 current/voltage monitor with a 0.5 mΩ Kelvin-sensed shunt
 - Charger relay on its normally-closed contact, so an unpowered node leaves the charger connected, with its own 10 A fuse
 - Pulse-load MOSFET with a hardware one-shot that cuts the load after ~220 ms even if firmware hangs
-- Two RJ45 jacks for daisy-chained CAN, USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
-- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 0.1 Ω load bank) and two M5 studs that carry a 40 A MIDI fuse
+- Two RJ45 jacks for daisy-chained CAN, each with ESD protection, a common-mode choke and split termination; USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
+- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 0.1 Ω load bank) and two M5 studs that carry a 40 A MIDI fuse, whose body sits in a slot in the board
 - Four temperature sensors (MOSFET, shunt, battery stud, charger path); the charger is disconnected if one gets hot
 - The same PCB makes the 12 A build: different R1, fuse, load resistor and `BUILD_A`
 - Nodes of both builds can share one CAN bus and one hub
@@ -64,8 +64,9 @@ Full schematic: [hw/ir_node_schematic.pdf](hw/ir_node_schematic.pdf).
    **2 oz outer and 1 oz inner copper**, ENIG (flat pads for the MOSFET and shunt). Layer order: F_Cu, In1_Cu, In2_Cu, B_Cu.
    Ask for impedance control: USB 90 Ω and CAN 120 Ω on the top layer, widths in
    [docs/requirements.md](docs/requirements.md#signals-and-stack-up). Minimum track/space on the board is 0.20/0.20 mm
-   and the smallest via is 0.3 mm drill in a 0.7 mm pad.
-2. Assembly: turnkey, top side only, 79 SMD placements of 44 part types. Upload
+   and the smallest via is 0.3 mm drill in a 0.7 mm pad. There is one internal slot (17.2 × 13.2 mm, for the fuse body) on the
+   outline layer: check that the order preview shows it cut out.
+2. Assembly: turnkey, top side only, 83 SMD placements of 48 part types. Upload
    `fab/pcbway/ir_node_BOM_PCBWay.csv` and `fab/pcbway/ir_node_CPL_PCBWay.csv`.
    To have PCBWay also fit the through-hole parts (relay, RJ45 ×2, JST-XH ×2, headers),
    upload `ir_node_BOM_PCBWay_with_THT.csv` instead and say so in the order notes.

@@ -13,7 +13,7 @@ turnkey assembly. Order page: [pcbway.com](https://www.pcbway.com/). PCBWay buys
 
 | What | Per board | Notes |
 |---|---|---|
-| Parts PCBWay places (44 part types) | about $12 | LCSC list prices; PCBWay adds its own sourcing margin |
+| Parts PCBWay places (48 part types) | about $13 | LCSC list prices; PCBWay adds its own sourcing margin |
 | Bare board | see PCBWay's quote | 100 × 90 mm, **4 layers**, 1.6 mm, **2 oz outer / 1 oz inner copper**, controlled impedance (see docs/requirements.md) |
 
 ## 2. Hand-solder parts for the board
@@ -29,11 +29,11 @@ These through-hole parts are not in the default assembly BOM. Either upload
 | J10 | Connfly DS1128-09-S8B8X | 1 | $0.56 | [C86578](https://www.lcsc.com/search?q=C86578) |
 | J11 | XH-6A (optional) | 1 | $0.02 | [C5663](https://www.lcsc.com/search?q=C5663) |
 | J13 | XH-2A | 1 | $0.01 | [C20079](https://www.lcsc.com/search?q=C20079) |
-| JP1 | 2.54mm header 1x2 + jumper cap | 1 | $0.02 | [Amazon](https://www.amazon.com/s?k=2.54mm+male+pin+header+strip) |
+| JP1 | 2.54mm header 2x2 + 2 jumper caps | 1 | $0.03 | [Amazon](https://www.amazon.com/s?k=2.54mm+male+pin+header+strip) |
 | K1 | Omron G2RL-1-E-DC12 | 1 | $1.98 | [C58243](https://www.lcsc.com/search?q=C58243) |
-| JP1 cap | 2.54 mm jumper cap, for the last node on the CAN chain only | 1 per system | $0.05 | [Amazon](https://www.amazon.com/s?k=2.54mm+jumper+cap) |
+| JP1 caps | 2.54 mm jumper caps, both fitted on the last node of the CAN chain only | 2 per system | $0.05 | [Amazon](https://www.amazon.com/s?k=2.54mm+jumper+cap) |
 
-Hand-solder parts total: **$3.17 per board**.
+Hand-solder parts total: **$3.18 per board**.
 
 ## 3. Off-board parts, per node
 
@@ -57,7 +57,7 @@ Listed so nothing is forgotten; search links in case you run short.
 | 8 AWG wire (load bank) | ~0.6 m | [Amazon](https://www.amazon.com/s?k=8+AWG+silicone+wire) |
 | 10–12 AWG wire (charger pigtail) | ~0.3 m each | [Amazon](https://www.amazon.com/s?k=10+AWG+silicone+wire+red+black) |
 | Ring terminals: 6 AWG M5 ×1, 6 AWG M4 ×1, 8 AWG M4 ×2 plus resistor ends, 10–12 AWG M4 ×2 | 1 set | [Amazon](https://www.amazon.com/s?k=ring+terminal+assortment+6+AWG+8+AWG+M4+M5) |
-| M5 × 20 hex bolts, each with a **brass M5 nut (4.7 mm thick) as spacer**, 2 washers and a lock nut (fuse studs) | 2 sets | [Amazon](https://www.amazon.com/s?k=M5x20+hex+bolt+brass+nut+washer+assortment) |
+| M5 × 16 hex bolts, each with 2 washers and a lock nut (fuse studs; no spacer, the fuse lies flat in the board slot) | 2 sets | [Amazon](https://www.amazon.com/s?k=M5x16+hex+bolt+lock+nut+washer+assortment) |
 | M4 × 16 hex bolts, each with 2 washers and a lock nut (lug pads) | 5 sets | [Amazon](https://www.amazon.com/s?k=M4x16+hex+bolt+lock+nut+washer+assortment) |
 | Heat-shrink for every ring-terminal barrel | – | [Amazon](https://www.amazon.com/s?k=heat+shrink+tubing+assortment) |
 | #10-32 × 5/8 in screws (case) | 4 | [Amazon](https://www.amazon.com/s?k=10-32+x+5%2F8+socket+head+cap+screw) |

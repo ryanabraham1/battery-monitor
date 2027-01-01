@@ -19,15 +19,19 @@ battery fuse, the load resistor and `BUILD_A` in `firmware/include/config.h`.
 | Resistance accuracy, after one calibration | ±0.5 mΩ up to 40 mΩ | same | see `design.md` §5 |
 
 Resistance is a difference of two readings (loaded minus open), so fixed offsets in voltage and
-current cancel. Wire and contact resistance outside the board is subtracted with the `lead` setting.
+current cancel. The voltage is sensed after the battery
+fuse, so nothing live on the board is unfused. The fuse is therefore inside the reading: about 1.3 mΩ for the 40 A part and
+2.1 mΩ for the 30 A part, cold. It is subtracted together with the wires and contacts by the `lead` setting. The fuse
+element warms during a pulse, more so at 120 A, so its value is best found by calibrating against a known battery, and
+again after fitting a new fuse. The accuracy figures above assume that has been done.
 
 ## Current and time
 
 | Path | Requirement | Design margin |
 |---|---|---|
-| Pulse: BATT+ → fuse → shunt → LOAD+ → load → LOAD− → MOSFET → BATT− | 120 A for 100 ms, at most every 30 s (12 A, every 10 s) | copper warms about 8–12 °C per pulse, see below |
+| Pulse: BATT+ → fuse → shunt → LOAD+ → load → LOAD− → MOSFET → BATT− | 120 A for 100 ms, at most every 30 s (12 A, every 10 s) | copper warms about 7–12 °C per pulse, see below |
 | Pulse if firmware hangs | ends in hardware at about 220 ms (180–300 ms) | one-shot U5 |
-| Charger path, both directions of the loop | 10 A maximum, 7.5 A continuous recommended | F1 (10 A) is the limit, not the copper: 0.14 W in the whole loop at 10 A |
+| Charger path, both directions of the loop | 10 A maximum, 7.5 A continuous recommended | F1 (10 A) is the limit, not the copper: 0.16 W in the whole loop at 10 A |
 | Shorted MOSFET, 120 A build | battery fuse must open | 40 A MIDI, below |
 
 **Battery fuse.** Chosen from the [Littelfuse 498 (MIDI) opening-time table](https://assets.rs-online.com/v1698936350/Datasheets/c8a51198efa4b4342490f17758b40ad0.pdf).
@@ -67,11 +71,11 @@ The old board's fuse holder was rated 30 A and carried a 15 A blade fuse. That h
 
 | | Result |
 |---|---|
-| Board copper in the pulse loop | 0.41 mΩ, 5.9 W during a 120 A pulse |
-| Hottest copper, per 100 ms pulse | 7.7 °C rise (a separate hand estimate gave 12 °C) |
+| Board copper in the pulse loop | 0.39 mΩ, 5.7 W during a 120 A pulse |
+| Hottest copper, per 100 ms pulse | 6.9 °C rise (a separate hand estimate gave 12 °C) |
 | Hottest via barrel, per pulse | 3.9 °C rise |
-| MOSFET stuck on at 120 A, no cooling at all | 44 °C after 5 s, 131 °C after 15 s |
-| Charger loop at 10 A (including the ground return) | 1.4 mΩ, 0.14 W |
+| MOSFET stuck on at 120 A, no cooling at all | 40 °C after 5 s, 121 °C after 15 s |
+| Charger loop at 10 A (including the ground return) | 1.6 mΩ, 0.16 W |
 
 ## Signals and stack-up
 
@@ -83,7 +87,7 @@ The old board's fuse holder was rated 30 A and carried a 15 A blade fuse. That h
 | – | 0.20 mm prepreg (7628, Er about 4.4) | |
 | 2 | 1 oz | ground, unbroken: no tracks at all |
 | – | about 1.0 mm core | |
-| 3 | 1 oz | 3.3 V plane under the logic, high-current pours under the power parts |
+| 3 | 1 oz | 3.3 V plane under the logic, high-current pours and ground under the power parts, and three slow lines that pass the fuse slot |
 | – | 0.20 mm prepreg | |
 | 4 bottom | 2 oz | slow signals, ground, high-current pours |
 
@@ -93,4 +97,10 @@ The old board's fuse holder was rated 30 A and carried a 15 A blade fuse. That h
 | CAN H/L | 120 Ω ±10 % | layer 1, 0.20 mm tracks, 0.50 mm gap | 112 Ω |
 
 If the fab's prepreg is not close to 0.20 mm, ask them to adjust these widths to hit the targets.
+The board has one internal routed slot, 17.2 × 13.2 mm with 1 mm corner radius, for the body of the battery fuse. It is on the
+board-outline layer.
+
+CAN has an ESD part at each jack, then a common-mode choke, then the transceiver. Termination is split: 60.4 Ω + 60.4 Ω
+with 4.7 nF from the middle to ground, switched in by two jumper caps on JP1.
+
 Minimum track and gap 0.2 mm; signal via 0.7 mm pad / 0.3 mm hole; power via 0.8 / 0.4 mm.

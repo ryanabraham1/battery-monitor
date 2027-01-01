@@ -19,7 +19,8 @@ TPAD_SMD = "TestPoint:TestPoint_Pad_D1.0mm"
 
 NC = None  # explicit no-connect
 
-# assembly: "smt" = JLC SMT assembled, "tht" = hand-solder / THT, "none" = not a purchased part
+# assembly: "smt" = JLC SMT assembled, "tht" = hand-solder / THT, "none" = not a purchased part,
+# "off" = drawn in the schematic only, not on the board
 PARTS = []
 
 
@@ -40,6 +41,8 @@ def C(ref, value, a, b, block, lcsc, fp=C0603, price=0.01, mpn=""):
 B = "1 High-current path: battery / bolt-down fuse / shunt / charger relay / pulse load"
 P("J1", "Mechanical:MountingHole_Pad", "BATT+ lug + MIDI fuse end A (M5 stud)", M5PAD, {"1": "VBAT_RAW"}, B, asm="none")
 P("J14", "Mechanical:MountingHole_Pad", "MIDI fuse end B (M5 stud)", M5PAD, {"1": "VBAT_F"}, B, asm="none")
+P("F2", "Device:Fuse", ("40A" if BUILD == "120A" else "30A") + " MIDI fuse, bolted across J1 and J14 (off-board part)", "",
+  {"1": "VBAT_RAW", "2": "VBAT_F"}, B, asm="off")
 P("J2", "Mechanical:MountingHole_Pad", "BATT- (M4 lug)", M4PAD, {"1": "GND"}, B, asm="none")
 P("J3", "Mechanical:MountingHole_Pad", "CHG+ (M4 lug)", M4PAD, {"1": "CHG_P"}, B, asm="none")
 P("J4", "Mechanical:MountingHole_Pad", "CHG- (M4 lug)", M4PAD, {"1": "GND"}, B, asm="none")
@@ -77,10 +80,12 @@ P("U2", "Sensor_Energy:INA226", "INA226AIDGSR (INA228 drop-in)", "Package_SO:VSS
   {"1": "GND", "2": "GND", "3": "INA_ALERT", "4": "I2C0_SDA", "5": "I2C0_SCL", "6": "+3V3",
    "7": "GND", "8": "INA_VBUS", "9": "INA_INN", "10": "INA_INP"}, B,
   "C49851", "TI INA226AIDGSR", price=0.67)
-R("R4", "4R7", "VBAT_F", "INA_INP", B, "C23164", 0.004)
-R("R5", "4R7", "VNODE", "INA_INN", B, "C23164", 0.004)
-C("C1", "100n", "INA_INP", "INA_INN", B, "C14663")
-R("R6", "10R", "VBAT_RAW", "INA_VBUS", B, "C22859")
+# The INA226 averages over milliseconds, so an RC filter in front of it adds nothing. Its pads stay: 0R links, C1 not fitted
+R("R4", "0R", "VBAT_F", "INA_INP", B, "C21189")
+R("R5", "0R", "VNODE", "INA_INN", B, "C21189")
+P("C1", "Device:C", "DNP (100n, optional sense filter)", C0603, {"1": "INA_INP", "2": "INA_INN"}, B, asm="none")
+# battery voltage is tapped AFTER the fuse, so no thin track on the board is ever unfused
+R("R6", "10R", "VBAT_F", "INA_VBUS", B, "C22859")
 C("C2", "100n", "INA_VBUS", "GND", B, "C14663")
 C("C3", "100n", "+3V3", "GND", B, "C14663")
 R("R7", "4k7", "+3V3", "I2C0_SDA", B, "C23162")
@@ -98,12 +103,14 @@ C("C5", "10u 50V", "VIN_PROT", "GND", B, "C13585", C1206, 0.121)
 P("U4", "Regulator_Switching:AP63200WU", "AP63200WU-7", "Package_TO_SOT_SMD:TSOT-23-6",
   {"1": "BUCK_FB", "2": "VIN_PROT", "3": "VIN_PROT", "4": "GND", "5": "BUCK_SW", "6": "BUCK_BST"}, B,
   "C2071868", "Diodes AP63200WU-7", price=0.95)
-# feedback divider: 0.8 V * (1 + 31.6k/10k) = 3.33 V
-R("R28", "31k6", "+3V3", "BUCK_FB", B, "C25967")
-R("R29", "10k", "BUCK_FB", "GND", B, "C25804")
+# AP63200 datasheet, table 1, 3.3 V row, part for part: 196k / 62k, 6.8 uH, 10 uF in, 2 x 22 uF out, 100 nF boot, 100 pF feed-forward
+# 0.8 V * (1 + 196k/62k) = 3.33 V
+R("R28", "196k", "+3V3", "BUCK_FB", B, "C22930")
+R("R29", "62k", "BUCK_FB", "GND", B, "C23221")
+C("C23", "100p C0G", "+3V3", "BUCK_FB", B, "C14858")
 C("C6", "100n", "BUCK_BST", "BUCK_SW", B, "C14663")
-P("L1", "Device:L", "10uH 1.5A", "Inductor_SMD:L_Sunlord_SWPA4030S", {"1": "BUCK_SW", "2": "+3V3"}, B,
-  "C38117", "Sunlord SWPA4030S100MT", price=0.049)
+P("L1", "Device:L", "6.8uH 1.6A", "Inductor_SMD:L_Sunlord_SWPA4030S", {"1": "BUCK_SW", "2": "+3V3"}, B,
+  "C62684", "Sunlord SWPA4030S6R8MT", price=0.051)
 C("C7", "22u 25V", "+3V3", "GND", B, "C45783", C0805, 0.108)
 C("C8", "22u 25V", "+3V3", "GND", B, "C45783", C0805, 0.108)
 R("R10", "470R", "VIN_PROT", "VDRV_IN", B, "C23179")
@@ -188,14 +195,22 @@ for th, rr, cc, net in (("TH1", "R24", "C17", "NTC_FET"),      # drain copper of
 # ------------------------------------------------------------------ CAN + NFC
 B = "6 CAN bus (2x RJ45 daisy-chain, CiA-303 pinout, jumper termination) + optional NFC connector (JST-XH)"
 P("U3", "Interface_CAN_LIN:SN65HVD230", "SN65HVD230DR", "Package_SO:SOIC-8_3.9x4.9mm_P1.27mm",
-  {"1": "CAN_TX", "2": "GND", "3": "+3V3", "4": "CAN_RX", "5": NC, "6": "CANL", "7": "CANH", "8": "GND"}, B,
+  {"1": "CAN_TX", "2": "GND", "3": "+3V3", "4": "CAN_RX", "5": NC, "6": "CANL_T", "7": "CANH_T", "8": "GND"}, B,
   "C12084", "TI SN65HVD230DR", price=0.56)
 C("C15", "100n", "+3V3", "GND", B, "C14663")
-P("D7", "IRNode:PESD2CAN", "PESD2CAN", "Package_TO_SOT_SMD:SOT-23",
-  {"1": "CANH", "2": "CANL", "3": "GND"}, B, "C2687131", "UMW PESD2CAN", price=0.037)
-R("R20", "120R", "CANH", "CAN_TERM", B, "C22787")
-P("JP1", "Connector_Generic:Conn_01x02", "TERM jumper", "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical",
-  {"1": "CAN_TERM", "2": "CANL"}, B, "", "2.54mm header 1x2 + jumper cap", "tht", 0.02)
+# jack A -> D7 -> choke tap -> D11 -> jack B: whichever jack a surge comes in on, it meets a TVS before the transceiver
+for d in ("D7", "D11"):
+    P(d, "IRNode:PESD2CAN", "PESD2CAN", "Package_TO_SOT_SMD:SOT-23",
+      {"1": "CANH", "2": "CANL", "3": "GND"}, B, "C2687131", "UMW PESD2CAN", price=0.037)
+# common-mode choke between the bus and the transceiver; windings are 1-4 and 2-3
+P("FL1", "Device:L_Ferrite_Coupled_1423", "51uH CAN common-mode choke", "IRNode:L_CommonModeChoke_TDK_ACT1210",
+  {"1": "CANL", "4": "CANL_T", "2": "CANH", "3": "CANH_T"}, B, "C95572", "TDK ACT1210-510-2P-TL00", price=0.67)
+# split termination: 60.4 + 60.4 ohm with the middle held to GND through C24. Both jumpers on, or both off
+P("JP1", "Connector_Generic:Conn_02x02_Odd_Even", "TERM: two jumpers, 1-2 and 3-4", "Connector_PinHeader_2.54mm:PinHeader_2x02_P2.54mm_Vertical",
+  {"1": "CANH_T", "2": "TERM_H", "3": "CANL_T", "4": "TERM_L"}, B, "", "2.54mm header 2x2 + 2 jumper caps", "tht", 0.03)
+R("R20", "60R4", "TERM_H", "CAN_MID", B, "C23090")
+R("R34", "60R4", "TERM_L", "CAN_MID", B, "C23090")
+C("C24", "4n7", "CAN_MID", "GND", B, "C53987")
 RJ = {"1": "CANH", "2": "CANL", "3": "GND", "4": NC, "5": NC, "6": NC, "7": "GND", "8": NC,
       "9": NC, "10": NC, "11": NC, "12": NC, "SH": "GND"}
 P("J9", "Connector:RJ45_LED_Shielded", "CAN A", "IRNode:RJ45_Connfly_DS1128-09_Pad1.4mm",
@@ -211,12 +226,13 @@ R("R22", "4k7", "+3V3", "NFC_SCL", B, "C23162")
 # ------------------------------------------------------------------ TEST POINTS / MECH
 B = "7 Test points and mounting"
 # no test points on CAN: they were stubs on the pair, and either RJ45 jack is already a probe point
-for ref, net, fp in (("TP1", "VBAT_RAW", TPAD), ("TP2", "INA_INP", TPAD_SMD), ("TP3", "INA_INN", TPAD_SMD), ("TP4", "GATE", TPAD),
+for ref, net, fp in (("TP1", "VBAT_F", TPAD), ("TP2", "INA_INP", TPAD_SMD), ("TP3", "INA_INN", TPAD_SMD), ("TP4", "GATE", TPAD),
                      ("TP5", "+3V3", TPAD), ("TP8", "GND", TPAD), ("TP9", "LOAD_PULSE", TPAD)):
     P(ref, "Connector:TestPoint", net, fp, {"1": net}, B, asm="none")
 for i in range(1, 5):
     P("H%d" % i, "Mechanical:MountingHole", "#10 (0.196 in)", "IRNode:MountingHole_4.98mm_No10", {}, B, asm="none")
 
+BOARD_PARTS = [p for p in PARTS if p["asm"] != "off"]
 POWER_FLAG_NETS = ["GND", "+3V3", "VIN_PROT", "VDRV"]
 
 # nets carried by copper pours, excluded from autorouting
@@ -231,10 +247,10 @@ NOTES = {
          "and its own 10 A fuse F1, so an unpowered node leaves the charger CONNECTED."
          % (PCB_REV, BUILD[:-1] + " A", _FUSE, _SHUNT, _LOAD),
     "2": "U2 senses the shunt Kelvin-style: the sense pair leaves the inner pad edges under R1 (Bourns land pattern), "
-         "R4/R5/C1 filter at U2. VBUS is taken from the BATT+ lug itself (ahead of "
-         "the fuse) through R6. Address 0x40. INA228AIDGSR is a pin-compatible drop-in when back in stock.",
+         "straight to U2. R4/R5 are 0R links and C1 is not fitted (pads for an optional filter). VBUS is taken after the fuse through R6, "
+         "so the reading includes the fuse (1.3 to 2.1 mOhm), which the lead setting removes. Address 0x40. INA228AIDGSR is a pin-compatible drop-in when back in stock.",
     "3": "D4 = reverse-polarity protection for logic. D5 lets USB power the MCU on the bench. U4 500 kHz buck set to "
-         "3.33 V by R28/R29, 3.8-32 V in. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor plugs into J13 and "
+         "3.33 V by R28/R29, parts as in datasheet table 1, 3.8-32 V in. VDRV = zener-clamped 12 V rail for the gate driver. A normally-closed thermostat on the load resistor plugs into J13 and "
          "breaks that rail when hot, so no pulse can fire. R11 (not fitted) bypasses it for bench work.",
     "4": "LOAD_EN (GPIO47, pulled low) drives B and /CLR of the one-shot: Q follows LOAD_EN but is forced low "
          "after t = R14*C10 ~ 220 ms even if firmware hangs with the pin high. U6 UVLO + R13 keep Q1 off at boot. "
@@ -243,6 +259,7 @@ NOTES = {
          "shunt GPIO10, charger path GPIO9. Status LEDs (red, green, blue 0603) are active-low. SW1/SW2 are only for flashing. "
          "Wi-Fi/BLE are never initialised in firmware, but the antenna has its copper-free area.",
     "6": "RJ45 pin 1 = CAN_H, 2 = CAN_L, 3 & 7 = GND (CiA 303-1). Both jacks are paralleled for daisy-chain. "
-         "Fit JP1 on the two end nodes only. J11 (JST-XH 6-pin) takes an optional PN532 NFC reader (3V3, I2C1, IRQ, RST).",
+         "D7 and D11 protect each jack, FL1 blocks common-mode noise, R20/R34/C24 are a split termination. "
+         "Fit both JP1 jumpers on the two end nodes only. J11 (JST-XH 6-pin) takes an optional PN532 NFC reader (3V3, I2C1, IRQ, RST).",
     "7": "Test points; four #10 mounting holes (0.196 in).",
 }

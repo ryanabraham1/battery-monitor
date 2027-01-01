@@ -23,10 +23,10 @@ All stock figures were read live from JLCPCB's parts library on 2026-11-14 (`too
 ## 2. Block diagram
 
 ```
- BATT+ lug ─F2 30A──R1 1mΩ shunt──┬──────── K1 (NC contact) ── F1 10A ── CHG+ lug
-   │              │  │             │ VNODE
-   │ VBUS sense   └──┴─ INA226     ├── LOAD+ lug ─[1Ω 100W off-board]─ LOAD- lug ── Q1 ── GND
-   └────────────────────┘ (I2C0)   ├── D4 ── VIN_PROT ── buck U4 ── 3V3
+ BATT+ lug ─F2 30A─┬─R1 1mΩ shunt──┬──────── K1 (NC contact) ── F1 10A ── CHG+ lug
+                   │   │  │        │ VNODE
+        VBUS sense │   └──┴ INA226 ├── LOAD+ lug ─[1Ω 100W off-board]─ LOAD- lug ── Q1 ── GND
+                   └─────────┘     ├── D4 ── VIN_PROT ── buck U4 ── 3V3
                                    │              ├── K1 coil ── Q2 ── GND
  BATT- lug ── GND ── CHG- lug      │              └── 470Ω ── 12V zener ── VDRV (gate driver)
                                    D3 TVS (behind fuse)
@@ -44,7 +44,8 @@ All stock figures were read live from JLCPCB's parts library on 2026-11-14 (`too
 | MCU | ESP32-S3-WROOM-1-N4 | C2913197 | 6 942 | As specified. Built-in TWAI (CAN) and native USB, so no USB-UART bridge. Radio is simply never initialised. |
 | CAN | SN65HVD230DR | C12084 | 167 518 | 3.3 V transceiver named in the brief; JLC "preferred" part. |
 | CAN connector | 2× Connfly DS1128-09 RJ45 | C86578 | 5 087 | **RJ45 over JST-XH**: ordinary Cat5 patch leads give a twisted pair, a latch and any length off the shelf. Pinout follows CANopen CiA 303-1 (1 = CAN_H, 2 = CAN_L, 3/7 = GND). Not a close call. |
-| Termination | 120 Ω + 2-pin jumper | C22787 | — | Fit the jumper on the two end nodes only. |
+| Termination | Rev C: 2 × 60.4 Ω with 4.7 nF to ground (split), 2×2 jumper header JP1 | C23090, C53987 | — | Fit both jumper caps on the end nodes only. |
+| CAN filtering | Rev C: TDK ACT1210-510-2P common-mode choke, one PESD2CAN at each jack | C95572, C2687131 | 18 290 | The cable reaches the ESD part before anything else. |
 | Current/voltage | INA226AIDGSR (INA228 alt.) | C49851 | 64 058 | See deviation 1. |
 | Shunt | Rev C: Bourns CSS2H-3920R-1L00F, 1 mΩ 1 % 8 W 100 ppm | C4087295 | 1 060 | Sense traces leave the middle of each pad's inner edge, as in the datasheet. |
 | Pulse switch | Rev C: IRL40SC228, 40 V, 0.65 mΩ max @ 10 V, TO-263-7 | C538127 | 4 170 | Surface mount, so the assembler fits it. Replaces the end-of-life IRLB3034. |
@@ -52,7 +53,7 @@ All stock figures were read live from JLCPCB's parts library on 2026-11-14 (`too
 | HW timeout | SN74LVC1G123DCTR one-shot | C123302 | 7 497 | Retriggerable monostable gates the driver; see §4.4. |
 | Charger disconnect | Omron G2RL-1-E-DC12 on the **NC** contact | C58243 | 900 | **Relay over back-to-back MOSFETs**: de-energised = charger connected with zero firmware involvement, true isolation, no leakage, nothing to latch up when the charger voltage is above/below the battery. Coil only powered during a test (~35 s). |
 | Relay driver | AO3400A + 1N4148W flyback | C20917 / C81598 | 1 M+ | Basic parts. |
-| Buck | AP63200WU-7, adjustable, 500 kHz, 3.8–32 V in | C2071868 | 12 629 | Same pinout and feedback as the AP63201WU-7, which was out of stock on 31 Dec 2026; either fits. R28/R29 (31.6 k / 10 k) set 3.33 V; L1 is 10 µH for the lower switching frequency. 32 V rating covers the TVS clamp. |
+| Buck | AP63200WU-7, adjustable, 500 kHz, 3.8–32 V in | C2071868 | 12 629 | Same pinout and feedback as the AP63201WU-7, which was out of stock on 31 Dec 2026; either fits. R28/R29 (196 k / 62 k) set 3.33 V; with C23 (100 pF), L1 (6.8 µH) and 2 × 22 µF these are the parts in the AP63200 datasheet's own 3.3 V table. 32 V rating covers the TVS clamp. |
 | Protection | SMBJ20A, SS34 (reverse polarity), USBLC6-2SC6, PESD2CAN | C151922 / C8678 / C7519 / C2687131 | all > 40 k | SS34 in series with the logic supply only — the power path stays diode-free. |
 | Battery fuse | Rev C: 30 A MIDI, bolted across J1 and J14 | – | – | Off-board part. |
 | Power terminals | 5× M4 and 2× M5 plated lug pads with via rings | — | — | Bolt a 10 AWG ring lug straight to the board. No connector to source; current limit is the copper, not a terminal block. |
@@ -87,8 +88,8 @@ resistor continuously. J13 lets a normally-closed thermostat on the resistor cut
 the firmware case). For the shorted-FET case, put a **≥ 15 A normally-closed thermostat or thermal
 fuse (70–80 °C) in series with the resistor lead**, bonded to the resistor body.
 
-**4.6 Copper.** Solved on the finished board by `tools/check_power.py`: the charger loop is 1.4 mΩ and
-loses 0.14 W at 10 A; the pulse loop is 0.41 mΩ. Results are in [requirements.md](requirements.md#copper).
+**4.6 Copper.** Solved on the finished board by `tools/check_power.py`: the charger loop is 1.6 mΩ and
+loses 0.16 W at 10 A; the pulse loop is 0.39 mΩ. Results are in [requirements.md](requirements.md#copper).
 
 ## 5. IR accuracy budget (target ±0.5 mΩ over 5–40 mΩ)
 
@@ -119,9 +120,9 @@ SBOS547; the 1.1 ms setting is from memory of the same table.
 *Calibration plan (two constants in flash):*
 1. **Current gain** — pass ~12 A through the node in series with a reference meter or 0.1 % 4-wire shunt; store measured/true.
 2. **Zero offset** — the reading includes fixed series resistance the node cannot separate from the
-   battery: SB50 contact, pigtails, and ~0.06 mΩ of board ground. VBUS is single-ended, so the
+   battery: the battery fuse (about 2.1 mΩ), SB50 contact, pigtails, and ~0.06 mΩ of board ground. VBUS is single-ended, so the
    negative side cannot be Kelvin-sensed. Measure one battery with a known-good reference
-   (Battery Beak), store the difference, and subtract it. Being copper, it moves < 0.05 mΩ over 20 °C.
+   (Battery Beak), store the difference, and subtract it. The copper part moves < 0.05 mΩ over 20 °C. Repeat this after changing the fuse: fuses differ from one to the next.
 
 ## 6. Layout (PCB rev C: 100 × 90 mm, 4 layers)
 
@@ -130,7 +131,7 @@ The layout was redone after an outside review; every comment and its fix is in
 [requirements.md](requirements.md).
 
 - **Top band, left to right:** BATT− lug → MOSFET → LOAD− lug → LOAD+ lug → relay → CHG+ / CHG− lugs.
-- **Second row:** BATT+ stud → bolt-down fuse → second stud → shunt. INA226 and its filter sit directly below the shunt.
+- **Second row:** BATT+ stud → bolt-down fuse → second stud → shunt. The fuse body hangs in a slot in the board. INA226 sits directly below the shunt; its filter is bypassed (R4/R5 = 0 Ω, C1 not fitted).
 - **Right:** buck converter and NFC connector. **Left edge:** ESP32 with its antenna at the edge.
 - **Bottom edge:** USB-C under the ESP32, then the two RJ45 jacks.
 - USB, CAN, shunt sense, buck, gate drive, one-shot and relay driver are laid by coordinates in `tools/gen_pcb.py`.

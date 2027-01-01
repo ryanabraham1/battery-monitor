@@ -31,7 +31,7 @@ static float    warnBelow   = 20.0f;  // mOhm: yellow below this, red at or abov
 static void loadSettings() {
   prefs.begin("irnode", false);
   nodeId       = prefs.getUChar("id", 1);
-  leadMilliohm = prefs.getFloat("lead", 0.0f);
+  leadMilliohm = prefs.getFloat("lead", FUSE_MOHM);
   autoMinutes  = prefs.getUShort("auto", 30);
   settleSec    = prefs.getUShort("settle", 5);
   goodBelow    = prefs.getFloat("good", 15.0f);
@@ -423,7 +423,7 @@ static void handleLine(String s) {
     Serial.println("  status            show readings and settings");
     Serial.println("  test              run an IR test now");
     Serial.println("  id <1..31>        set this node's CAN id (every node on the bus needs its own)");
-    Serial.println("  lead <mOhm>       resistance to subtract (cable + connector), see docs/setup.md");
+    Serial.println("  lead <mOhm>       resistance to subtract (fuse + cable + connector), see docs/setup.md");
     Serial.println("  auto <minutes>    retest interval while a battery is connected, 0 = off");
     Serial.println("  settle <seconds>  rest after disconnecting the charger, before the pulse");
     Serial.println("  good <mOhm> / warn <mOhm>   LED colour thresholds");

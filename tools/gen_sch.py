@@ -123,8 +123,8 @@ def place_part(part, u, pins, x, y, body, vertical):
     sd = symdef(part["sym"])
     ref = part["ref"]
     inst = ["symbol", ["lib_id", Q(part["sym"])], ["at", x, y, 0], ["unit", u],
-            ["exclude_from_sim", "no"], ["in_bom", "yes" if part["asm"] != "none" else "no"],
-            ["on_board", "yes"], ["dnp", "no"], ["uuid", uid("sym:%s:%d" % (ref, u))]]
+            ["exclude_from_sim", "no"], ["in_bom", "yes" if part["asm"] not in ("none", "off") else "no"],
+            ["on_board", "no" if part["asm"] == "off" else "yes"], ["dnp", "no"], ["uuid", uid("sym:%s:%d" % (ref, u))]]
     if vertical:
         rp, vp, just = (x + 2.54, y - 1.27), (x + 2.54, y + 1.27), ["justify", "left"]
     else:

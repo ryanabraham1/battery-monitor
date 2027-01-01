@@ -27,16 +27,15 @@ Everything else, including the PCB, MOSFET, charger fuse, bulk capacitor and cas
 ## How the current flows
 
 ```
-BATT+ ring terminal ─┐
-                     ├─ stud J1 ══ MIDI fuse 40 A ══ stud J14 ── R1 0.5 mΩ ── VNODE ── LOAD+ lug
-BATT+ voltage sense ─┘                                                          │
-                                                                    load bank 0.1 Ω (off-board)
-                                                                                │
-BATT− lug ── Q1 source      Q1 drain ───────────────────────────────────── LOAD− lug
+BATT+ ring terminal ─ stud J1 ══ MIDI fuse 40 A ══ stud J14 ─┬─ R1 0.5 mΩ ── VNODE ── LOAD+ lug
+                                                            │                            │
+                                         BATT+ voltage sense ┘                load bank 0.1 Ω (off-board)
+                                                                                         │
+BATT− lug ── Q1 source      Q1 drain ────────────────────────────────────────────── LOAD− lug
 ```
 
 The battery's ring terminal sits directly on the fuse blade, so the 120 A never passes through
-the J1 pad itself; the pad only feeds the voltage sense. The charger joins at VNODE through the
+the J1 pad itself. Everything else on the board, including the voltage sense, is behind the fuse. The charger joins at VNODE through the
 relay and F1, as before.
 
 ## Calculations
@@ -53,8 +52,8 @@ converter (3.8 V minimum) rides through.
 **Pulse energy.** 110 A × 11 V × 0.1 s ≈ 120 J per test, almost all of it in the load bank. If
 firmware hangs with the pin high, the hardware one-shot still ends the pulse at ~220 ms (≈ 270 J).
 
-**Copper.** Solved on the finished board by `tools/check_power.py`: 0.41 mΩ in the whole pulse loop, 5.9 W
-during a 120 A pulse, and the hottest copper warms about 8–12 °C per pulse. Firmware enforces 30 s between tests,
+**Copper.** Solved on the finished board by `tools/check_power.py`: 0.39 mΩ in the whole pulse loop, 5.7 W
+during a 120 A pulse, and the hottest copper warms about 7–12 °C per pulse. Firmware enforces 30 s between tests,
 so it never accumulates.
 
 **MOSFET (IRL40SC228).** 0.5 mΩ typical, 0.65 mΩ maximum at 10 V gate drive, 360 A package limit.
@@ -74,7 +73,10 @@ measure this on the first pulse (check 5 below). The load leads' energy circulat
 1.25 mV resolution, so resolution and noise matter about nine times less than on rev A. The
 ground-return error also shrinks: the MOSFET source is next to the BATT− lug (0.06 mΩ of
 copper) instead of crossing the board. Lead and contact resistance between the lugs and the
-battery is still included in the reading and is still removed with the `lead` setting.
+battery is still included in the reading and is still removed with the `lead` setting. So is the fuse, because the voltage is
+sensed behind it: about 1.3 mΩ cold, and more by the end of a 120 A pulse, when its element is hot. I have no figure for how
+much more. Every pulse is the same, so calibrating against a known battery takes care of it; using the cold value
+alone leaves the reading somewhat high.
 
 **Fuse.** 120 A is 300 % of a 40 A fuse. Littelfuse's table for the 498 series gives at least 0.5 s at 300 %,
 five times the pulse. A shorted MOSFET leaves about 106 A flowing, which most likely opens it
@@ -89,8 +91,8 @@ few minutes there.
 2. **Load resistor pulse rating.** 100 W aluminium-housed wirewound resistors normally tolerate
    short overloads of this size, but check the pulse/overload figure for the exact part: each of
    two resistors sees about 600 W for 0.1 s (60 J).
-3. **Fuse height.** The fuse body hangs 4 mm below its blades, so each stud needs a brass M5 nut (4.7 mm)
-   under the fuse as a spacer (bolt from below, nut, fuse, ring terminal, washer, lock nut).
+3. **Fuse fit.** The fuse body hangs 4 mm below its blades and sits in a slot in the board, with 0.6 mm to spare all round, so
+   the blades lie flat on the pads. Body size is from Littelfuse's drawing (16 × 12 mm); measure another brand before buying.
 4. **One-shot timeout.** Before connecting a battery, do check 1 in [review_response.md](review_response.md#still-to-be-checked-on-a-real-board).
 5. **First power-up.** Do the first pulses with a current clamp or scope on the load lead and a
    bench supply or a known-good battery. Put a scope on C18 and confirm it stays under 32 V at turn-off. Check the load bank, fuse and MOSFET temperatures

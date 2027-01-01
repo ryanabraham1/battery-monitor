@@ -29,7 +29,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | Assembled PCB from PCBWay | 1 | `fab/` files; see README for ordering | 30–45 |
 | Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, RJ45 ×2, JST-XH ×2, headers | (in BOM) |
 | Bolt-down **MIDI fuse, 40 A**, 32 V, Littelfuse 498 series (30 mm hole spacing) | 1 | Plus a spare. Bolts across the two M5 studs on the board | 3–5 |
-| M5 × 20 hex bolts, each with a **brass M5 nut (4.7 mm thick)**, a lock nut and 2 washers | 2 sets | Fuse studs: washer and bolt from below, brass nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 2 |
+| M5 × 16 hex bolts, each with a lock nut and 2 washers | 2 sets | Fuse studs: washer and bolt from below, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 2 |
 | Heat-shrink tube | – | Over the barrel of every ring terminal | 1 |
 | Load resistor, **0.2 Ω 100 W**, aluminium-housed | 2 | Wired in parallel (0.1 Ω, about 105 A). Use three 0.25 Ω instead for about 120 A. Bolt them to a metal plate | 12–20 |
 | Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse. It does **not** stop a shorted MOSFET; in this build the fuse does | 2 |
@@ -56,7 +56,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | Official Raspberry Pi power supply (USB-C 5 V 3 A for a Pi 4) | 1 | The node boards do not power the Pi | 8–10 |
 | Ethernet patch cable to cut in half | 1 | Bare end goes into the HAT's screw terminals | 2 |
 | M2.5 × 6 screws | 4 | Pi to `case/pi_tray.stl` | 0.50 |
-| 2.54 mm jumper cap | 1 | For JP1 on the last node (often supplied with header strips) | 0.10 |
+| 2.54 mm jumper caps | 2 | For JP1 on the last node (often supplied with header strips) | 0.10 |
 
 ### Tools
 
@@ -91,9 +91,9 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
    | CHG+ / CHG− | SB50 that mates the **charger** | 10–12 AWG |
    | LOAD+ / LOAD− | the load bank (resistors in parallel) | 8 AWG |
 
-   Fuse studs: M5 bolt up from under the board, a brass nut tightened onto the pad, then the
-   fuse, then (on the BATT+ stud) the battery ring terminal, washer and lock nut. The nut under
-   the fuse is a spacer so the fuse body clears the board; use brass, it carries the current.
+   Fuse studs: M5 bolt and washer up from under the board, then the fuse, then (on the BATT+ stud) the
+   battery ring terminal, washer and lock nut. The fuse body drops into the slot in the board and its
+   blades lie flat on the gold pads. Put nothing between blade and pad: that joint carries the current.
 
    Slide heat-shrink over every ring-terminal barrel, and run each wire straight out to its slot. The 3D view
    `renders/3d_assembled.png` shows the lugs, bolts and wires in place.
@@ -132,11 +132,12 @@ In the monitor, type `help`. The settings that matter:
 | `settle 5` | Seconds to rest after disconnecting the charger before the pulse |
 | `good 15`, `warn 20` | LED thresholds in mΩ |
 
-**Lead resistance.** The node measures voltage at its own BATT pads, so the pigtail and SB50
-contacts between the pads and the battery are included in the reading. Estimate it and enter it
-with `lead`: 6 AWG is about 1.3 mΩ per metre (8 AWG: 2.1), both conductors count, plus roughly
-0.2 mΩ per SB50 contact. A 30 cm 6 AWG pigtail is about 0.6 m × 1.3 + 0.4 ≈ 1.2 mΩ. If you have a tester you
-trust, measure one battery with both and adjust `lead` until they agree.
+**Lead resistance.** The node measures voltage just behind its battery fuse, so the fuse, the pigtail and the SB50
+contacts are included in the reading. A new node already subtracts 1.3 mΩ for the 40 A fuse. Estimate the rest, add
+the fuse, and enter the total with `lead`: 6 AWG is about 1.3 mΩ per metre (8 AWG: 2.1), both conductors count, plus roughly
+0.2 mΩ per SB50 contact. A 30 cm 6 AWG pigtail is about 0.6 m × 1.3 + 0.4 ≈ 1.2 mΩ, so `lead 2.5`. If you have a tester you
+trust, measure one battery with both and adjust `lead` until they agree; that is better than the estimate, because the fuse
+warms during the pulse. Do it again whenever you fit a new fuse.
 
 **Temperature.** If the shunt, the battery stud or the charger fuse and relay pass 85 °C, the node disconnects the
 charger and refuses to pulse until all are below 65 °C, and the hub page says so. The usual cause is a loose bolt.
@@ -187,7 +188,8 @@ To try the hub before any node exists, see the top of `hub/sim_node.py`.
 
   Check with a multimeter against the plug if your cable's colours differ.
 - **Terminate both ends and nothing in between.** With the hub at one end: enable the HAT's
-  120 Ω jumper, and fit the JP1 jumper cap on the node farthest from the hub. With the power
+  120 Ω jumper, and fit **both** JP1 jumper caps on the node farthest from the hub, each bridging left to right when
+  you look at the board with the RJ45 jacks towards you (pins 1–2 and 3–4). Turned the other way one cap shorts the bus. With the power
   off, CAN_H to CAN_L should measure about 60 Ω.
 - The cable's ground wire ties every node's battery negative together. That is intended and
   harmless with normal isolated chargers.

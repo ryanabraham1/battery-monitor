@@ -25,8 +25,8 @@ def natural(ref):
 
 def bom():
     groups = {}
-    for p in D.PARTS:
-        if p["asm"] == "none":
+    for p in D.BOARD_PARTS:
+        if p["asm"] in ("none", "off"):
             continue
         key = (p["value"], p["fp"], p["lcsc"], p["mpn"], p["asm"])
         groups.setdefault(key, []).append(p)
@@ -90,8 +90,8 @@ def jlc_rot(rot, fp):
 
 
 def cpl():
-    smt = {p["ref"] for p in D.PARTS if p["asm"] == "smt"}
-    fps = {p["ref"]: p["fp"] for p in D.PARTS}
+    smt = {p["ref"] for p in D.BOARD_PARTS if p["asm"] == "smt"}
+    fps = {p["ref"]: p["fp"] for p in D.BOARD_PARTS}
     tmp = os.path.join(FAB, "_pos.csv")
     subprocess.run([CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "front",
                     "--exclude-dnp", "-o", tmp, PCB], check=True, capture_output=True)
@@ -136,10 +136,12 @@ PCBWAY_ALT = {
     "C123302": "Nexperia 74LVC1G123DP,125 (same pinout, TSSOP8 SOT505-2); ask first",
     "C22962": "Any 0603 1% thick-film resistor of the same value",
     "C2892547": "Any 0603 NTC 10 k 1% with B25/50 = 3950 K (firmware uses B = 3950)",
-    "C38117": "Ask before substituting (10 uH shielded, Isat 1.5 A or more, same 4 x 4 mm pads)",
+    "C62684": "Ask before substituting (6.8 uH shielded, Isat 2 A or more, same pads)",
+    "C95572": "Ask before substituting (51 uH CAN bus common-mode choke, 3.2 x 2.5 mm, same pads; ACT45B is a different size)",
+    "C14858": "Any C0G/NP0 100 pF 50 V 0603", "C53987": ANY_C,
     "C20079": "JST B2B-XH-A", "C5663": "JST B6B-XH-A",
 }
-for _c in ("C25804", "C23164", "C22859", "C23162", "C23179", "C25803", "C21190", "C23186", "C22787", "C22775", "C25967"):
+for _c in ("C25804", "C22859", "C23162", "C23179", "C25803", "C21190", "C23186", "C22775", "C21189", "C22930", "C23221", "C23090"):
     PCBWAY_ALT[_c] = ANY_R
 PCBWAY_NOTE = {
     "Q1": "TO-263-7 (D2PAK 7-pin). The large tab pad is solid copper on four layers: make sure it reflows fully",
@@ -150,7 +152,7 @@ PCBWAY_NOTE = {
     "R1": "Current-sense shunt: value and tolerance are critical",
 }
 HEADERS = {"J7": ("Generic", "2.54 mm male pin header, 1x3, straight", "PinHeader 1x03 P2.54mm"),
-           "JP1": ("Generic", "2.54 mm male pin header, 1x2, straight (no jumper cap)", "PinHeader 1x02 P2.54mm")}
+           "JP1": ("Generic", "2.54 mm male pin header, 2x2, straight (no jumper caps)", "PinHeader 2x02 P2.54mm")}
 
 
 def pcbway():
@@ -159,8 +161,8 @@ def pcbway():
     out = os.path.join(FAB, "pcbway")
     os.makedirs(out, exist_ok=True)
     groups = {}
-    for p in D.PARTS:
-        if p["asm"] != "none":
+    for p in D.BOARD_PARTS:
+        if p["asm"] not in ("none", "off"):
             groups.setdefault((p["value"], p["fp"], p["lcsc"], p["mpn"], p["asm"]), []).append(p)
     rows, problems = [], []
     for (value, fp, lcsc, mpn, asm), ps in sorted(groups.items(), key=lambda kv: natural(kv[1][0]["ref"])):
@@ -190,9 +192,9 @@ def pcbway():
             for i, r in enumerate([r for r in rows if r[6] in keep], 1):
                 w.writerow([i] + r)
 
-    val = {p["ref"]: p["value"] for p in D.PARTS}
-    fps = {p["ref"]: p["fp"].split(":")[1] for p in D.PARTS}
-    smt = {p["ref"] for p in D.PARTS if p["asm"] == "smt"}
+    val = {p["ref"]: p["value"] for p in D.BOARD_PARTS}
+    fps = {p["ref"]: p["fp"].split(":")[1] for p in D.BOARD_PARTS}
+    smt = {p["ref"] for p in D.BOARD_PARTS if p["asm"] == "smt"}
     tmp = os.path.join(out, "_pos.csv")
     subprocess.run([CLI, "pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "front",
                     "--exclude-dnp", "-o", tmp, PCB], check=True, capture_output=True)
