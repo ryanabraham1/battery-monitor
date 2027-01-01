@@ -370,15 +370,11 @@
       },
       {
         "netclass": "HighCurrent",
-        "pattern": "/VBAT_RAW"
+        "pattern": "/CHG_K"
       },
       {
         "netclass": "HighCurrent",
-        "pattern": "/VBAT_F"
-      },
-      {
-        "netclass": "HighCurrent",
-        "pattern": "/VNODE"
+        "pattern": "/CHG_P"
       },
       {
         "netclass": "HighCurrent",
@@ -386,11 +382,15 @@
       },
       {
         "netclass": "HighCurrent",
-        "pattern": "/CHG_K"
+        "pattern": "/VBAT_F"
       },
       {
         "netclass": "HighCurrent",
-        "pattern": "/CHG_P"
+        "pattern": "/VBAT_RAW"
+      },
+      {
+        "netclass": "HighCurrent",
+        "pattern": "/VNODE"
       },
       {
         "netclass": "USB_90R",
@@ -407,6 +407,14 @@
       {
         "netclass": "CAN_120R",
         "pattern": "/CANL"
+      },
+      {
+        "netclass": "CAN_120R",
+        "pattern": "/CANH_T"
+      },
+      {
+        "netclass": "CAN_120R",
+        "pattern": "/CANL_T"
       }
     ]
   },

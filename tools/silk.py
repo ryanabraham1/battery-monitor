@@ -23,12 +23,12 @@ def hit(a, b, g=GAP):
 def label_text():
     fuse = "40A" if D.BUILD == "120A" else "30A"
     return [  # text, x, y, size
-        ("BATT-", 14, 5.4, 1.3), ("BATT+", 4, 40, 1.3), ("LOAD-", 33.6, 6.3, 1.3), ("LOAD+", 62.3, 5.4, 1.3),
+        ("BATT-", 14, 6.2, 1.3), ("BATT+", 4, 40, 1.3), ("LOAD-", 33.6, 6.3, 1.3), ("LOAD+", 62.3, 5.4, 1.3),
         ("CHG+", 90.5, 7.2, 1.3), ("CHG-", 91, 40.2, 1.3),
-        ("F2 %s MIDI FUSE" % fuse, 26.2, 29.6, 1.1), ("BOLTS J1 TO J14", 26.2, 31.6, 1.0),
+        ("F2 %s MIDI FUSE" % fuse, 26, 39.6, 1.1), ("BOLTS J1 TO J14", 26, 41.3, 1.0),
         ("10A", 90, 22.6, 1.0), ("FRC BATTERY IR NODE", 84, 69.5, 1.4), ("PCB rev %s" % D.PCB_REV, 84, 72, 1.2),
         ("%s A build: R1 = %s" % (D.BUILD[:-1], "0.5 mOhm" if D.BUILD == "120A" else "1 mOhm"), 84, 74.2, 1.0),
-        ("CAN A", 46, 75.6, 1.1), ("CAN B", 69, 75.6, 1.1), ("TERM", 62.6, 71.6, 0.9), ("NFC", 96, 60, 1.0),
+        ("CAN A", 38, 72, 1.1), ("CAN B", 69, 72, 1.1), ("TERM", 58.3, 62.8, 0.9), ("NFC", 96, 60, 1.0),
         ("THERMOSTAT", 32.7, 51.2, 0.9), ("RESET", 7.4, 82.3, 0.8), ("BOOT", 22.5, 45.9, 0.8), ("USB", 30.6, 84.5, 1.0),
         ("TX", 10, 45.9, 0.8), ("RX", 12.54, 45.9, 0.8), ("GND", 15.3, 45.9, 0.8),
     ]
@@ -40,7 +40,8 @@ TPNAME = {"TP1": "VBAT", "TP2": "IN+", "TP3": "IN-", "TP4": "GATE", "TP5": "3V3"
 
 def place(bd):
     b = bd.b
-    solid = []                                             # mask openings, holes and ink already on the board
+    from gen_pcb import CUTOUT
+    solid = [CUTOUT]                                       # mask openings, holes and ink already on the board
     for fp in b.GetFootprints():
         for pd in fp.Pads():
             solid.append(bbox(pd))

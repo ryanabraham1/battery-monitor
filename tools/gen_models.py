@@ -66,6 +66,10 @@ def switch():
             (box(-3.3, -2.3, 1.5, 2.2, 0, .2), TIN), (box(2.3, 3.3, 1.5, 2.2, 0, .2), TIN), (box(-3.3, -2.3, -2.2, -1.5, 0, .2), TIN), (box(2.3, 3.3, -2.2, -1.5, 0, .2), TIN)]
 
 
+def choke():
+    return [(box(-1.6, 1.6, -1.25, 1.25, .3, 2.5), BLACK)] + [(box(x - .35, x + .35, y - .25, y + .25, 0, .35), TIN) for x in (-1.6, 1.6) for y in (-.5, .5)]
+
+
 # ---- bolted hardware. wire: (ring dia, tongue thickness, hole centre to barrel, barrel dia, barrel length, insulation dia)
 LUG = {"6AWG_M5": (11.5, 1.3, 8.0, 7.2, 9.0, 8.6), "6AWG_M4": (10.5, 1.3, 7.5, 7.2, 9.0, 8.6), "8AWG_M4": (9.5, 1.2, 7.0, 6.0, 8.0, 6.8), "12AWG_M4": (8.5, .9, 6.0, 4.0, 6.5, 4.6)}
 
@@ -93,28 +97,28 @@ def m4_lug(kind, ang, colour, reach):
     return b + lug(kind, 0, ang, colour, reach) + [(cyl(9, t, t + .8).cut(cyl(4.3, 0, 9)), STEEL), (hexa(7, t + .8, t + 5.8, 4), STEEL)]
 
 
-NUT5 = 4.7          # brass M5 nut used as the spacer under each fuse blade: the fuse body hangs 4 mm below its blades
+BODY = (7, 23, -6, 6)        # fuse body seen from stud J1 (Littelfuse 498: 16 x 12 x 8 mm); it hangs through the slot in the board
 
 
 def midi_fuse():
-    z = NUT5 + .2
+    z = .2
     body = box(7, 23, -6, 6, z - 2, z + 2).union(box(9.5, 20.5, -6, 6, z - 4, z + 4).edges("|Y").chamfer(1.5))
-    blade = box(-5.5, 35.5, -4.5, 4.5, z - .2, z + .2).cut(cyl(5.5, 0, 20)).cut(cyl(5.5, 0, 20, 30))
+    blade = box(-5.5, 35.5, -5, 5, z - .2, z + .2).cut(cyl(5.5, 0, 20)).cut(cyl(5.5, 0, 20, 30))
     return [(body, BLACK), (blade, COPPER)]
 
 
 def hw_J1():
-    b, _ = bolt(5, 20, 8, 3.5, 10, 1)
-    z = NUT5 + .4
+    b, _ = bolt(5, 16, 8, 3.5, 10, 1)
+    z = .4
     t = LUG["6AWG_M5"][1]
-    return b + [(hexa(8, 0, NUT5, 5), BRASS)] + midi_fuse() + lug("6AWG_M5", z, 180, RED, 30) + \
+    return b + midi_fuse() + lug("6AWG_M5", z, 180, RED, 30) + \
         [(cyl(10, z + t, z + t + 1).cut(cyl(5.3, 0, 30)), STEEL), (hexa(8, z + t + 1, z + t + 6, 5), STEEL)]
 
 
 def hw_J14():
-    b, _ = bolt(5, 20, 8, 3.5, 10, 1)
-    z = NUT5 + .4
-    return b + [(hexa(8, 0, NUT5, 5), BRASS), (cyl(10, z, z + 1).cut(cyl(5.3, 0, 30)), STEEL), (hexa(8, z + 1, z + 6, 5), STEEL)]
+    b, _ = bolt(5, 16, 8, 3.5, 10, 1)
+    z = .4
+    return b + [(cyl(10, z, z + 1).cut(cyl(5.3, 0, 30)), STEEL), (hexa(8, z + 1, z + 6, 5), STEEL)]
 
 
 # ---- what plugs in
@@ -141,7 +145,7 @@ def mate_xh(n, direction, reach):
 
 
 BOARD_MODELS = {"usb_c_hro_type-c-31-m-12": usb_c, "rj45_connfly_ds1128": rj45, "relay_g2rl-1-e": relay, "shunt_css2h-3920": shunt,
-                "fuse_2410": fuse_2410, "switch_ts-1187a": switch}
+                "fuse_2410": fuse_2410, "switch_ts-1187a": switch, "choke_act1210": choke}
 # ref -> model of what is bolted or plugged onto it. Wire ends are measured from the hole.
 HARDWARE = {"J1": ("hw_J1", hw_J1), "J14": ("hw_J14", hw_J14), "J2": ("hw_J2", lambda: m4_lug("6AWG_M4", 180, BLACK, 30)),
             "J6": ("hw_J6", lambda: m4_lug("8AWG_M4", 90, BLACK, 32)), "J5": ("hw_J5", lambda: m4_lug("8AWG_M4", 90, RED, 32)),

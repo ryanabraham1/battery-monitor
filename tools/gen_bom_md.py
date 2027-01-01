@@ -76,7 +76,7 @@ for r in tht:
     name = mpn if mpn else value
     extra = ""
     w("| %s | %s | %s | $%s | %s%s |" % (refs, name, qty, ("%.2f" % float(r[10])), link, extra))
-w("| JP1 cap | 2.54 mm jumper cap, for the last node on the CAN chain only | 1 per system | $0.05 | %s |" % amazon("2.54mm jumper cap"))
+w("| JP1 caps | 2.54 mm jumper caps, both fitted on the last node of the CAN chain only | 2 per system | $0.05 | %s |" % amazon("2.54mm jumper cap"))
 w("")
 w("Hand-solder parts total: **$%.2f per board**." % tht_cost)
 w("")
@@ -118,7 +118,7 @@ else:
     w("| 10 AWG wire, red and black | ~0.5 m each | %s |" % amazon("10 AWG silicone wire red black"))
     w("| 14 AWG wire (load resistor) | ~0.5 m | %s |" % amazon("14 AWG silicone wire"))
     w("| Ring terminals: 10–12 AWG M5 ×1, 10–12 AWG M4 ×3, 14–16 AWG M4 ×2 | 6 | %s |" % amazon("ring terminal assortment 10-12 AWG M4 M5"))
-w("| M5 × 20 hex bolts, each with a **brass M5 nut (4.7 mm thick) as spacer**, 2 washers and a lock nut (fuse studs) | 2 sets | %s |" % amazon("M5x20 hex bolt brass nut washer assortment"))
+w("| M5 × 16 hex bolts, each with 2 washers and a lock nut (fuse studs; no spacer, the fuse lies flat in the board slot) | 2 sets | %s |" % amazon("M5x16 hex bolt lock nut washer assortment"))
 w("| M4 × 16 hex bolts, each with 2 washers and a lock nut (lug pads) | 5 sets | %s |" % amazon("M4x16 hex bolt lock nut washer assortment"))
 w("| Heat-shrink for every ring-terminal barrel | – | %s |" % amazon("heat shrink tubing assortment"))
 w("| #10-32 × 5/8 in screws (case) | 4 | %s |" % amazon("10-32 x 5/8 socket head cap screw"))

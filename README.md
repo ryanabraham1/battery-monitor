@@ -14,7 +14,7 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - **[docs/setup.md](docs/setup.md): full shopping list (including the Pi and CAN HAT), assembly,
   flashing, hub install, CAN wiring.** Start here.
 - [docs/requirements.md](docs/requirements.md): ranges, resolution, currents, fuse, temperatures, stack-up and impedance.
-- [docs/review_response.md](docs/review_response.md): the outside design review, comment by comment, and what rev C changed.
+- [docs/review_response.md](docs/review_response.md): both outside design reviews, comment by comment, and what rev C changed.
 - The **120 A build** of this same PCB is on the [`rev-b-120a-pcbway`](../../tree/rev-b-120a-pcbway) branch.
 - [docs/design.md](docs/design.md): calculations, parts that differ from the original brief, open questions.
 
@@ -24,8 +24,8 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - ESP32-S3 (radio unused), INA226 current/voltage monitor with a 1 mΩ Kelvin-sensed shunt
 - Charger relay on its normally-closed contact, so an unpowered node leaves the charger connected, with its own 10 A fuse
 - Pulse-load MOSFET with a hardware one-shot that cuts the load after ~220 ms even if firmware hangs
-- Two RJ45 jacks for daisy-chained CAN, USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
-- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 1 Ω 100 W resistor) and two M5 studs that carry a 30 A MIDI fuse
+- Two RJ45 jacks for daisy-chained CAN, each with ESD protection, a common-mode choke and split termination; USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
+- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 1 Ω 100 W resistor) and two M5 studs that carry a 30 A MIDI fuse, whose body sits in a slot in the board
 - Four temperature sensors (MOSFET, shunt, battery stud, charger path); the charger is disconnected if one gets hot
 - The same PCB makes the 120 A build: different R1, fuse, load resistor and `BUILD_A`
 - Nodes of both builds can share one CAN bus and one hub
@@ -63,8 +63,9 @@ Full schematic: [hw/ir_node_schematic.pdf](hw/ir_node_schematic.pdf).
    **2 oz outer and 1 oz inner copper**, ENIG (flat pads for the MOSFET and shunt). Layer order: F_Cu, In1_Cu, In2_Cu, B_Cu.
    Ask for impedance control: USB 90 Ω and CAN 120 Ω on the top layer, widths in
    [docs/requirements.md](docs/requirements.md#signals-and-stack-up). Minimum track/space on the board is 0.20/0.20 mm
-   and the smallest via is 0.3 mm drill in a 0.7 mm pad.
-2. Assembly: turnkey, top side only, 79 SMD placements of 44 part types. Upload
+   and the smallest via is 0.3 mm drill in a 0.7 mm pad. There is one internal slot (17.2 × 13.2 mm, for the fuse body) on the
+   outline layer: check that the order preview shows it cut out.
+2. Assembly: turnkey, top side only, 83 SMD placements of 48 part types. Upload
    `fab/pcbway/ir_node_BOM_PCBWay.csv` and `fab/pcbway/ir_node_CPL_PCBWay.csv`.
    To have PCBWay also fit the through-hole parts (relay, RJ45 ×2, JST-XH ×2, headers),
    upload `ir_node_BOM_PCBWay_with_THT.csv` instead and say so in the order notes.
@@ -94,7 +95,7 @@ It takes about five minutes per board:
 3. Turn on PCB Assembly: Standard, top side, PCBA Qty 10. Click Next, then upload the BOM and CPL
    and click Process.
 4. Tick SW1 and SW2 (JLC unticks them because they share a part number). Click Next through the
-   placement preview. Check Q1 (MOSFET), R1 and F1 there: they are new packages with no measured rotation offset yet.
+   placement preview. Check Q1 (MOSFET), FL1 (choke), R1 and F1 there: they are new packages with no measured rotation offset yet.
 5. Product description: Sensor/Controller/Precision Instrument → Current Sensor. Then Save to Cart.
 
 If the school pays by purchase order and not by card, ask JLCPCB support which payment and
@@ -114,10 +115,10 @@ the footprint's pin-1 triangle.
 | U5 | SSOP-8 | 180° |
 | U6 | SOT-23-5 | 180° |
 | Q2 | SOT-23 | 180° |
-| D7 | SOT-23 | 180° |
+| D7, D11 | SOT-23 | 180° |
 
 Diodes, LEDs, C18, U1 (ESP32) and J8 (USB-C) were checked on the earlier boards and were correct as placed.
-**Q1 is a new package (TO-263-7) and has not been checked.**
+**Q1 (TO-263-7) and the CAN choke FL1 are new packages and have not been checked.**
 
 ## What else you need
 

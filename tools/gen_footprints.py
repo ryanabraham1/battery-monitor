@@ -10,6 +10,7 @@ ESP32-S3-WROOM-1_Edge          KiCad footprint without its 0.2 mm vias, antenna 
                                sized for a module whose antenna sits on the board edge
 Relay_SPDT_Omron_G2RL-1-E_NC14   KiCad footprint; the relay's unused NO contact has two pins, and numbering only one
                                of them stops KiCad from asking for a track between two unconnected pads
+L_CommonModeChoke_TDK_ACT1210    TDK ACT1210 CAN choke, land pattern from the TDK datasheet (page 5)
 """
 import os, re, sys
 sys.path.insert(0, os.path.dirname(__file__))
@@ -74,6 +75,15 @@ for n, x in (("1", -4.15), ("2", 4.15)):
 t += line(-2.4, -2.95, 2.4, -2.95, "F.SilkS", 0.12) + line(-2.4, 2.95, 2.4, 2.95, "F.SilkS", 0.12)
 t += rect(-5, -2.6, 5, 2.6, "F.Fab", 0.1) + rect(-5.75, -3.35, 5.75, 3.35, "F.CrtYd", 0.05) + ")\n"
 save("R_Shunt_Bourns_CSS2H-3920", t)
+
+# ---------------------------------------------------------------- CAN common-mode choke
+t = '(footprint "x"\n\t(version 20241229)\n\t(generator "gen_footprints.py")\n\t(layer "F.Cu")\n'
+t += '\t(descr "TDK ACT1210 common-mode filter, 3.2 x 2.5 mm. Windings 1-4 and 2-3")\n\t(attr smd)\n' + texts(2.4)
+for n, x, y in (("1", -1.525, -.5), ("2", -1.525, .5), ("3", 1.525, .5), ("4", 1.525, -.5)):
+    t += '\t(pad "%s" smd rect (at %g %g) (size 1.05 0.6) (layers "F.Cu" "F.Mask" "F.Paste"))\n' % (n, x, y)
+t += line(-1.6, -1.45, 1.6, -1.45, "F.SilkS", 0.12) + line(-1.6, 1.45, 1.6, 1.45, "F.SilkS", 0.12)
+t += rect(-1.6, -1.25, 1.6, 1.25, "F.Fab", 0.1) + rect(-2.3, -1.6, 2.3, 1.6, "F.CrtYd", 0.05) + ")\n"
+save("L_CommonModeChoke_TDK_ACT1210", t)
 
 # ---------------------------------------------------------------- D2PAK-7
 t = lib("Package_TO_SOT_SMD.pretty/TO-263-7_TabPin4.kicad_mod")

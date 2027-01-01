@@ -37,6 +37,7 @@
 #define BATT_PRESENT_V   9.0f
 #if BUILD_A == 120
 #define SHUNT_OHMS       0.0005f // INA226 full scale = 163 A
+#define FUSE_MOHM        1.3f    // the voltage tap is after the MIDI fuse: default for the "lead" setting (Littelfuse 498, 40 A)
 #define MIN_TEST_GAP_MS  30000   // duty limit for the load resistors and the fuse
 #define DI_MIN_A         60.0f   // below this the load bank / thermostat is open or a lug is loose
 #define DI_MAX_A         155.0f
@@ -44,6 +45,7 @@
 #define PULSE_A_SCALE    1.0f    // result frame: pulse current in whole amps (the hub reads FLAG_120A to know)
 #elif BUILD_A == 12
 #define SHUNT_OHMS       0.001f  // INA226 full scale = 81 A
+#define FUSE_MOHM        2.1f    // the voltage tap is after the MIDI fuse: default for the "lead" setting (Littelfuse 498, 30 A)
 #define MIN_TEST_GAP_MS  10000
 #define DI_MIN_A         5.0f
 #define DI_MAX_A         20.0f
