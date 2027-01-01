@@ -1,11 +1,12 @@
-// FRC battery IR monitor node firmware (hardware rev B, 120 A pulse load).
+// FRC battery IR monitor node firmware (PCB rev C, 120 A or 12 A build: see BUILD_A in config.h).
 //
 // What it does:
-//   - reads battery voltage/current from the INA226 across the 1 mOhm shunt
+//   - reads battery voltage/current from the INA226 across the shunt
 //   - if a PN532 NFC reader is plugged into J11, reads the battery's tag so results follow the battery;
 //     without one, results are reported per station
-//   - measures internal resistance: disconnect charger -> settle -> 100 ms ~110 A pulse ->
+//   - measures internal resistance: disconnect charger -> settle -> 100 ms pulse ->
 //     IR = (V_open - V_loaded) / (I_loaded - I_open) - lead resistance
+//   - watches four temperatures (MOSFET, shunt, battery stud, charger fuse/relay) and disconnects the charger if one is hot
 //   - reports over CAN to the pit hub and takes commands from it
 //   - USB serial console for setup (type "help")
 //
@@ -42,7 +43,12 @@ static void loadSettings() {
 static State    state = ST_NO_BATT;
 static bool     inaOk = false, nfcOk = false, canOk = false;
 static float    busV = 0, amps = 0;          // filtered; amps > 0 = battery discharging
-static int8_t   tFet = -128;                 // MOSFET temperature, degC, -128 = sensor fault
+static const int8_t T_OPEN = -128;           // sensor open: temperature unknown
+static const int8_t T_SHORT = 127;           // sensor shorted or above about 160 degC: treated as hot
+static int8_t   tFet = T_OPEN;               // MOSFET temperature, degC
+static int8_t   tShunt = T_OPEN, tBatt = T_OPEN, tChg = T_OPEN;
+static bool     tooHot = false;              // a high-current joint passed MAX_COPPER_C: charger held off until all are known to be cool
+static bool     sensorOpen = false;          // any of the four sensors is open: no pulses
 static uint8_t  uid[7];
 static uint8_t  uidLen = 0;
 static uint8_t  tagMisses = 0;
@@ -143,13 +149,46 @@ static int8_t readNtc(int pin) {
   uint32_t mv = 0;
   for (int k = 0; k < 8; k++) mv += analogReadMilliVolts(pin);
   mv /= 8;
-  if (mv > 3150 || mv < 50) return -128;                  // open or shorted
+  if (mv > 3150) return T_OPEN;
+  if (mv < 50) return T_SHORT;                            // cannot be told from a very hot joint, so assume the worst
   float r = 10000.0f * mv / (3300.0f - mv);
   float tk = 1.0f / (1.0f / 298.15f + logf(r / 10000.0f) / 3950.0f);
   float c = tk - 273.15f;
   if (c < -40) c = -40;
   if (c > 125) c = 125;
   return (int8_t)lroundf(c);
+}
+
+// hottest of the shunt, battery stud and charger sensors that work, T_OPEN if none does
+static int8_t hottestCopper() { return max(tShunt, max(tBatt, tChg)); }
+
+// ---------------------------------------------------------------- relay
+static bool chargerWanted = true;
+static void applyCharger() { digitalWrite(PIN_RELAY_EN, chargerWanted && !tooHot ? LOW : HIGH); }
+static void chargerConnect(bool connect) { chargerWanted = connect; applyCharger(); }
+
+static void readTemperatures() {
+  tFet = readNtc(PIN_NTC_FET);
+  tShunt = readNtc(PIN_NTC_SHUNT);
+  tBatt = readNtc(PIN_NTC_BATT);
+  tChg = readNtc(PIN_NTC_CHG);
+  bool copperOpen = tShunt == T_OPEN || tBatt == T_OPEN || tChg == T_OPEN;
+  bool open = copperOpen || tFet == T_OPEN;
+  if (open != sensorOpen) {
+    sensorOpen = open;
+    Serial.printf(open ? "TEMPERATURE SENSOR OPEN: fet %d, shunt %d, battery stud %d, charger %d (-128 = open) - no pulses until repaired\n"
+                       : "temperature sensors all working: fet %d, shunt %d, battery stud %d, charger %d C\n", tFet, tShunt, tBatt, tChg);
+  }
+  // A sensor that fails while the charger is held off must not release it, so clearing needs all three readings.
+  int8_t t = hottestCopper();
+  bool was = tooHot;
+  if (t > MAX_COPPER_C) tooHot = true;
+  else if (t < COPPER_OK_C && !copperOpen) tooHot = false;
+  if (tooHot != was) {
+    Serial.printf(tooHot ? "HOT JOINT: shunt %d C, battery stud %d C, charger %d C - charger disconnected\n"
+                         : "cooled: shunt %d C, battery stud %d C, charger %d C - charger allowed again\n", tShunt, tBatt, tChg);
+    applyCharger();
+  }
 }
 
 // ---------------------------------------------------------------- CAN
@@ -189,12 +228,15 @@ static void sendStatus() {
   if (nfcOk) flags |= FLAG_NFC_OK;
   if (inaOk) flags |= FLAG_INA_OK;
   if (resultValid) flags |= FLAG_RESULT_OK;
+  if (tooHot) flags |= FLAG_HOT;
+  if (sensorOpen) flags |= FLAG_SENSOR;
+  if (BUILD_A == 120) flags |= FLAG_120A;
   uint16_t mv = (uint16_t)constrain(lroundf(busV * 1000), 0L, 65535L);
   int16_t ca = (int16_t)constrain(lroundf(amps * 100), -32768L, 32767L);
   d[0] = state; d[1] = flags;
   d[2] = mv & 0xFF; d[3] = mv >> 8;
   d[4] = ca & 0xFF; d[5] = (uint16_t)ca >> 8;
-  d[6] = 0x80; d[7] = (uint8_t)tFet;   // byte 6 is reserved
+  d[6] = (uint8_t)hottestCopper(); d[7] = (uint8_t)tFet;
   canSend(CAN_ID_STATUS + nodeId, d);
 }
 
@@ -212,24 +254,22 @@ static void sendResult() {
   d[0] = ir & 0xFF; d[1] = ir >> 8;
   d[2] = vo & 0xFF; d[3] = vo >> 8;
   d[4] = vl & 0xFF; d[5] = vl >> 8;
-  d[6] = resultValid ? (uint8_t)constrain(lroundf(iPulse), 0L, 255L) : (uint8_t)lastErr;   // whole amps on rev B
+  d[6] = resultValid ? (uint8_t)constrain(lroundf(iPulse * PULSE_A_SCALE), 0L, 255L) : (uint8_t)lastErr;
   d[7] = resultSeq;
   canSend(CAN_ID_RESULT + nodeId, d);
 }
-
-// ---------------------------------------------------------------- relay
-static void chargerConnect(bool connect) { digitalWrite(PIN_RELAY_EN, connect ? LOW : HIGH); }
 
 // ---------------------------------------------------------------- the pulse test
 static const char *errText(Err e) {
   switch (e) {
     case ERR_NONE: return "ok";
     case ERR_LOW_VOLTAGE: return "battery voltage too low to test";
-    case ERR_HOT: return "MOSFET too hot";
+    case ERR_HOT: return "MOSFET or a high-current joint too hot";
     case ERR_NO_PULSE: return "gate driver never turned on (one-shot/driver fault)";
     case ERR_LOAD_OPEN: return "pulse current too low (load resistor or thermostat open?)";
     case ERR_OVERCURRENT: return "pulse current too high";
     case ERR_INA: return "no data from INA226";
+    case ERR_SENSOR: return "a temperature sensor is open (type status to see which)";
     case ERR_STUCK: return "LOAD CURRENT DID NOT STOP - MOSFET may be shorted";
   }
   return "?";
@@ -240,7 +280,10 @@ static Err runPulse() {
   float v, i;
   if (!inaWaitSample(v, i, 50)) return ERR_INA;
   if (v < MIN_TEST_VOLTS) return ERR_LOW_VOLTAGE;
-  if (tFet != -128 && tFet > MAX_FET_TEMP_C) return ERR_HOT;
+  readTemperatures();
+  if (tFet > MAX_FET_TEMP_C) return ERR_HOT;
+  if (tooHot || hottestCopper() > MAX_COPPER_C) return ERR_HOT;
+  if (sensorOpen) return ERR_SENSOR;
 
   double sv = 0, si = 0;
   for (int k = 0; k < BASELINE_SAMPLES; k++) {
@@ -300,6 +343,7 @@ static void finishTest(Err e) {
 static void startTest() {
   if (state == ST_FAULT_STUCK || state == ST_SETTLE || state == ST_TEST) return;
   if (!inaOk) { finishTest(ERR_INA); return; }
+  if (sensorOpen) { finishTest(ERR_SENSOR); return; }   // do not cycle the charger for a test that cannot run
   chargerConnect(false);
   settleStart = millis();
   state = ST_SETTLE;
@@ -338,7 +382,9 @@ static void nfcPoll() {
 
 // ---------------------------------------------------------------- console
 static void printStatus() {
-  Serial.printf("node %u  state %u  %.3f V  %+.2f A  fet %d C\n", nodeId, state, busV, amps, tFet);
+  Serial.printf("node %u  state %u  %.3f V  %+.2f A\n", nodeId, state, busV, amps);
+  Serial.printf("temperatures: fet %d C  shunt %d C  battery stud %d C  charger fuse/relay %d C%s  (-128 = sensor open, 127 = shorted or very hot)\n",
+                tFet, tShunt, tBatt, tChg, tooHot ? "  TOO HOT" : "");
   Serial.printf("ina %s  nfc %s  can %s  charger %s\n", inaOk ? "ok" : "MISSING", nfcOk ? "ok" : "not found",
                 canOk ? "ok" : "FAILED", digitalRead(PIN_RELAY_EN) ? "disconnected" : "connected");
   Serial.print("tag ");
@@ -434,7 +480,8 @@ void setup() {
   inaOk = inaInit();
   nfcInit();
   canOk = canInit();
-  analogSetPinAttenuation(PIN_NTC_FET, ADC_11db);
+  for (int p : {PIN_NTC_FET, PIN_NTC_SHUNT, PIN_NTC_BATT, PIN_NTC_CHG}) analogSetPinAttenuation(p, ADC_11db);
+  readTemperatures();
 }
 
 void loop() {
@@ -457,7 +504,7 @@ void loop() {
   }
   if (now - tTemp > 1000) {
     tTemp = now;
-    tFet = readNtc(PIN_NTC_FET);
+    readTemperatures();
   }
   if (state != ST_SETTLE && state != ST_TEST && now - tNfc > 500) {
     tNfc = now;
@@ -494,7 +541,12 @@ void loop() {
   // --- CAN reporting
   if (now - tStatus > 1000) { tStatus = now; canService(); sendStatus(); }
   if (now - tUid > 5000)    { tUid = now; sendUid(); }
-  if (resultResend && now - tResult > 200) { tResult = now; resultResend--; sendResult(); }
+  if (resultResend && now - tResult > 200) {
+    tResult = now;
+    if (resultResend == 3) sendStatus();   // the hub needs the build flag before it can scale the pulse current
+    resultResend--;
+    sendResult();
+  }
 
   updateLed();
   delay(1);

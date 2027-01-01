@@ -25,9 +25,11 @@ import can
 ID_CMD, ID_STATUS, ID_UID, ID_RESULT = 0x080, 0x100, 0x180, 0x200
 CMD_TEST, CMD_CHARGER, CMD_IDENTIFY, CMD_CLEAR_FAULT = 1, 2, 3, 4
 STATES = {0: "no battery", 1: "idle", 2: "charging", 3: "settling", 4: "testing", 0x80: "FAULT: load stuck on"}
-ERRORS = {1: "battery voltage too low", 2: "MOSFET too hot", 3: "gate driver never turned on",
+ERRORS = {1: "battery voltage too low", 2: "MOSFET or a high-current joint too hot", 3: "gate driver never turned on",
           4: "pulse current too low (load resistor / thermostat open?)", 5: "pulse current too high",
-          6: "no data from INA226", 7: "load current did not stop"}
+          6: "no data from INA226", 7: "load current did not stop",
+          8: "a temperature sensor is open"}
+FLAG_CHG_CONN, FLAG_INA_OK, FLAG_HOT, FLAG_SENSOR, FLAG_120A = 0x02, 0x08, 0x20, 0x40, 0x80
 
 GOOD_BELOW, WARN_BELOW = 15.0, 20.0   # mOhm; same defaults as the node LED
 NODE_TIMEOUT = 5.0                    # seconds without a status frame before a node shows offline
@@ -91,9 +93,9 @@ class Hub:
         with self.lock:
             n = self.nodes.setdefault(node, {"uid": "", "last": None})
             if base == ID_STATUS:
-                state, flags, mv, ca, _, tf = struct.unpack("<BBHhbb", d)
+                state, flags, mv, ca, th, tf = struct.unpack("<BBHhbb", d)
                 n.update(seen=now, state=state, flags=flags, volts=mv / 1000, amps=ca / 100,
-                         t_fet=None if tf == -128 else tf)
+                         t_fet=None if tf == -128 else tf, t_copper=None if th == -128 else th)
             elif base == ID_UID:
                 ln = min(d[0], 7)
                 n["uid"] = d[1:1 + ln].hex().upper()
@@ -108,8 +110,10 @@ class Hub:
                 self.seen_seq[node] = seq
                 ok = ir != 0xFFFF
                 uid = n["uid"] or "station-%d" % node
+                # the 120 A build sends whole amps, the 12 A build tenths; unknown until a status frame is heard
+                amps = None if not ok or "flags" not in n else float(b6) if n["flags"] & FLAG_120A else b6 / 10
                 row = dict(ts=now, uid=uid, node=node, ir_mohm=ir / 100 if ok else None, v_open=vo / 1000,
-                           v_load=vl / 1000, i_pulse=float(b6) if ok else None, err=0 if ok else b6)
+                           v_load=vl / 1000, i_pulse=amps, err=0 if ok else b6)
                 n["last"] = row
                 with self._db() as db:
                     db.execute("INSERT OR IGNORE INTO batteries (uid, name, first_seen) VALUES (?, '', ?)", (uid, now))
@@ -133,8 +137,9 @@ class Hub:
                 online = now - n["seen"] < NODE_TIMEOUT
                 nodes.append(dict(id=nid, online=online, state=STATES.get(n["state"], "state %d" % n["state"]),
                                   fault=n["state"] >= 0x80, volts=n["volts"], amps=n["amps"],
-                                  t_fet=n["t_fet"], uid=n["uid"] or "station-%d" % nid,
-                                  ina_ok=bool(n["flags"] & 8), charger_connected=bool(n["flags"] & 2)))
+                                  t_fet=n["t_fet"], t_copper=n["t_copper"], hot=bool(n["flags"] & FLAG_HOT),
+                                  sensor_open=bool(n["flags"] & FLAG_SENSOR), uid=n["uid"] or "station-%d" % nid,
+                                  ina_ok=bool(n["flags"] & FLAG_INA_OK), charger_connected=bool(n["flags"] & FLAG_CHG_CONN)))
         with self._db() as db:
             names = {r["uid"]: r["name"] for r in db.execute("SELECT uid, name FROM batteries")}
             bats = []

@@ -18,8 +18,10 @@ ID_CMD, ID_STATUS, ID_RESULT = 0x080, 0x100, 0x200
 
 
 class SimNode:
-    def __init__(self, bus, node_id, ir=13.2, uid=b""):
+    def __init__(self, bus, node_id, ir=13.2, uid=b"", build=120):
         self.bus, self.id, self.ir, self.uid = bus, node_id, ir, uid   # uid: bytes of an NFC tag, if any
+        self.build = build               # 120 or 12, as BUILD_A in the firmware
+        self.flags = 0x1A | (0x80 if build == 120 else 0)
         self.seq = 0
         self.running = True
 
@@ -27,16 +29,16 @@ class SimNode:
         self.bus.send(can.Message(arbitration_id=base + self.id, data=data, is_extended_id=False))
 
     def status(self, state=2):
-        self.send(ID_STATUS, struct.pack("<BBHhbb", state, 0x1A, 13150, -420, -128, 27))
+        self.send(ID_STATUS, struct.pack("<BBHhbb", state, self.flags, 13150, -420, 31, 27))
         if self.uid:
             self.send(0x180, bytes([len(self.uid)]) + self.uid.ljust(7, b"\0"))
 
     def result(self):
         self.seq = (self.seq + 1) & 0xFF
         ir = self.ir + random.uniform(-0.2, 0.2)
-        i = 112.0
+        i, scale = (112.0, 1) if self.build == 120 else (12.3, 10)
         vo = 12.92
-        d = struct.pack("<HHHBB", round(ir * 100), round(vo * 1000), round((vo - ir / 1000 * i) * 1000), round(i), self.seq)
+        d = struct.pack("<HHHBB", round(ir * 100), round(vo * 1000), round((vo - ir / 1000 * i) * 1000), round(i * scale), self.seq)
         for _ in range(3):
             self.send(ID_RESULT, d)
 
@@ -58,8 +60,9 @@ if __name__ == "__main__":
     ap.add_argument("--interface", default="socketcan")
     ap.add_argument("--channel", default="vcan0")
     ap.add_argument("--id", type=int, default=1)
+    ap.add_argument("--build", type=int, choices=(120, 12), default=120)
     a = ap.parse_args()
-    node = SimNode(can.Bus(interface=a.interface, channel=a.channel), a.id)
+    node = SimNode(can.Bus(interface=a.interface, channel=a.channel), a.id, build=a.build)
     threading.Thread(target=node.run, daemon=True).start()
     print("simulated node %d running; Ctrl-C to stop" % a.id)
     try:

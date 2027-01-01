@@ -85,8 +85,10 @@ function render(st) {
     c.append($("div", "big " + (n.last_verdict || ""), n.last_ir != null ? n.last_ir.toFixed(1) + " mΩ" : "–"));
     c.append($("div", "dim", n.online ? n.state : "offline"));
     const row = $("div", "row");
-    row.append($("span", "", fmt(n.volts, 2, " V")), $("span", "", fmt(n.amps, 1, " A")));
+    row.append($("span", "", fmt(n.volts, 2, " V")), $("span", "", fmt(n.amps, 1, " A")), $("span", "", fmt(n.t_copper == null ? n.t_fet : Math.max(n.t_copper, n.t_fet ?? -128), 0, " °C")));
     c.append(row);
+    if (n.hot) c.append($("div", "err", "A high-current joint is hot: charger disconnected, check the lugs and fuse bolts"));
+    if (n.sensor_open) c.append($("div", "err", "A temperature sensor is open: no tests until it is repaired"));
     if (n.last_error) c.append($("div", "err", "Last test failed: " + n.last_error));
     if (!n.ina_ok) c.append($("div", "err", "Current sensor not responding"));
     const b = $("div", "btns");

@@ -130,7 +130,11 @@ PCBWAY_ALT = {
     "C2687131": "Nexperia PESD2CAN,215",
     "C2286": "Any 0603 red LED", "C12624": "Any 0603 green LED", "C2288": "Any 0603 blue LED",
     "C136391": "Littelfuse 0451010.MRL (10 A 125 V fast, Nano2)",
-    "C710260": "Bourns CSS2H-2512R-L500F (0.5 mOhm 1% 6 W 50 ppm) if it fits the 2512 pads; ask before any other substitute",
+    "C4306358": "Vishay WSLP3921L5000FEA (0.5 mOhm 1% 9 W, 3921); ask before any other substitute",
+    "C4087295": "Vishay WSLP3921 1 mOhm 1%; ask before any other substitute",
+    "C2071868": "Diodes AP63201WU-7 (same pinout and feedback voltage)",
+    "C123302": "Nexperia 74LVC1G123DP,125 (same pinout, TSSOP8 SOT505-2); ask first",
+    "C22962": "Any 0603 1% thick-film resistor of the same value",
     "C2892547": "Any 0603 NTC 10 k 1% with B25/50 = 3950 K (firmware uses B = 3950)",
     "C38117": "Ask before substituting (10 uH shielded, Isat 1.5 A or more, same 4 x 4 mm pads)",
     "C20079": "JST B2B-XH-A", "C5663": "JST B6B-XH-A",
@@ -138,8 +142,9 @@ PCBWAY_ALT = {
 for _c in ("C25804", "C23164", "C22859", "C23162", "C23179", "C25803", "C21190", "C23186", "C22787", "C22775", "C25967"):
     PCBWAY_ALT[_c] = ANY_R
 PCBWAY_NOTE = {
-    "Q1": "Obsolete at Infineon but still stocked (Arrow, Rochester, LCSC). Push fully down onto the board before soldering so the legs are as short as possible (120 A pulse)",
+    "Q1": "TO-263-7 (D2PAK 7-pin). The large tab pad is solid copper on four layers: make sure it reflows fully",
     "J11": "Optional connector; fit it",
+    "J9": "Any RJ45 jack with this footprint, no magnetics",
     "K1": "12 V coil, 16 A high-capacity version (-E). Distributors list it as G2RL-1-E DC12, maker Aratas (formerly Omron)",
     "U1": "4 MB flash version (N4). N8/N16 also work",
     "R1": "Current-sense shunt: value and tolerance are critical",
@@ -214,7 +219,7 @@ def gerbers():
     shutil.rmtree(g, ignore_errors=True)
     os.makedirs(g)
     subprocess.run([CLI, "pcb", "export", "gerbers", "--layers",
-                    "F.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
+                    "F.Cu,In1.Cu,In2.Cu,B.Cu,F.Paste,B.Paste,F.SilkS,B.SilkS,F.Mask,B.Mask,Edge.Cuts",
                     "--subtract-soldermask", "--no-protel-ext", "-o", g + os.sep, PCB], check=True, capture_output=True)
     subprocess.run([CLI, "pcb", "export", "drill", "--format", "excellon", "--excellon-separate-th",
                     "--excellon-units", "mm", "--generate-map", "--map-format", "pdf", "-o", g + os.sep, PCB],
@@ -228,12 +233,28 @@ def gerbers():
 
 
 def renders():
-    for side in ("top", "bottom"):
-        r = subprocess.run([CLI, "pcb", "render", "--side", side, "--width", "2000", "--height", "1600",
-                            "--quality", "basic", "-o", os.path.join(REN, "3d_%s.png" % side), PCB],
-                           capture_output=True, text=True)
-        print("3d", side, r.returncode, (r.stderr or "")[-200:])
-    subprocess.run([CLI, "pcb", "export", "pdf", "--layers", "F.Cu,B.Cu,F.SilkS,F.Fab,Edge.Cuts", "--mode-separate",
+    # bare board: the same file without the bolted-on and plugged-in hardware
+    text = open(PCB, encoding="utf8").read()
+    text = re.sub(r'\t\t\(model "\$\{KIPRJMOD\}/3d/(?:hw|mate)_.*?\n\t\t\)\n', "", text, flags=re.S)
+    bare = os.path.join(HW, "_bare.kicad_pcb")
+    open(bare, "w", encoding="utf8", newline="\n").write(text)
+    bare_pro = bare.replace("_pcb", "_pro")
+    shutil.copy(PCB.replace("_pcb", "_pro"), bare_pro)   # without a project file ${KIPRJMOD} is unset and our own models vanish
+    views = [("3d_top", bare, ["--side", "top"]), ("3d_bottom", bare, ["--side", "bottom"]),
+             ("3d_assembled", PCB, ["--perspective", "--rotate", "'-45,0,20'", "--zoom", "0.8", "--background", "opaque"]),
+             ("3d_assembled_top", PCB, ["--side", "top", "--zoom", "0.7"])]
+    for name, src, args in views:
+        r = subprocess.run([CLI, "pcb", "render", "--width", "2000", "--height", "1600", "--quality", "basic", *args,
+                            "-o", os.path.join(REN, name + ".png"), src], capture_output=True, text=True)
+        print(name, r.returncode, (r.stderr or "")[-200:])
+    for f in (bare, bare_pro, bare.replace("_pcb", "_prl")):
+        if os.path.exists(f):
+            os.remove(f)
+    from render import render
+    for mode in ("place", "top", "in1", "in2", "bottom"):
+        render(PCB, os.path.join(REN, mode + ".png"), mode)
+    shutil.rmtree(os.path.join(FAB, "layers_pdf"), ignore_errors=True)
+    subprocess.run([CLI, "pcb", "export", "pdf", "--layers", "F.Cu,In1.Cu,In2.Cu,B.Cu,F.SilkS,F.Fab,Edge.Cuts", "--mode-separate",
                     "--include-border-title", "-o", os.path.join(FAB, "layers_pdf") + os.sep, PCB], capture_output=True)
     subprocess.run([CLI, "sch", "export", "pdf", "-o", os.path.join(HW, "ir_node_schematic.pdf"),
                     os.path.join(HW, "ir_node.kicad_sch")], capture_output=True)

@@ -1,33 +1,34 @@
-# Rev B: 120 A pulse load
+# The 120 A build
 
-Rev B raises the test pulse from about 12 A to about 105–125 A (depending on the load bank), so
+> **PCB rev C.** The 12 A and 120 A versions now use the same board. Layout changes and the reasons are in
+> [review_response.md](review_response.md); currents, fuse and temperatures are in [requirements.md](requirements.md).
+
+This build raises the test pulse from about 12 A to about 105–125 A (depending on the load bank), so
 the battery is measured at a current close to what a robot actually draws. The logic, CAN,
-USB and supply sections are the same as rev A (`main` branch). Only the high-current path changed.
+USB and supply sections are the same as the 12 A build (`main` branch). Only R1, the fuse, the load and two sets of
+firmware limits differ.
 
 Nothing here has been built. The numbers below are calculations from datasheet-level figures I
 could look up; the items in "Check before trusting it" are the ones I could not verify.
 
 ## What changed
 
-| | Rev A (`main`) | Rev B (this branch) |
+| | 12 A build (`main`) | 120 A build (this branch) |
 |---|---|---|
 | Pulse current | ~12 A | ~105 A with 0.1 Ω, ~123 A with 0.083 Ω |
 | Load (off-board) | 1 × 1 Ω 100 W | 2 × 0.2 Ω 100 W in parallel (or 3 × 0.25 Ω for the full 120 A) |
-| Battery fuse | 15 A ATO blade in an on-board holder | 60 A bolt-down MIDI fuse across two M5 studs on the board |
-| Charger fuse | shared with the battery fuse | its own 10 A SMD fuse (F1) |
-| Shunt R1 | 1 mΩ | 0.5 mΩ 3 W (INA226 full scale 164 A) |
-| Flyback diode D2 | SS54, SMA | SS56C, SMC (150 A surge rating) |
-| Bulk capacitor | none | C18, 100 µF 35 V across VNODE |
-| Gate resistor R12 | 10 Ω | 470 Ω (switches the current over ~10 µs) |
-| MOSFET position | mid-board, return through the ground pour | next to the BATT− lug, 5 mm return path |
-| BATT+ connection | M4 pad | M5 stud shared with the fuse |
+| Battery fuse (bolt-down MIDI) | 30 A | 40 A |
+| Shunt R1 | 1 mΩ 8 W | 0.5 mΩ 9 W (INA226 full scale 163 A) |
+| Time between tests | 10 s | 30 s |
 | Battery / load wire | 10 AWG / 14 AWG | 6–8 AWG / 8 AWG |
+
+Everything else, including the PCB, MOSFET, charger fuse, bulk capacitor and case, is shared.
 
 ## How the current flows
 
 ```
 BATT+ ring terminal ─┐
-                     ├─ stud J1 ══ MIDI fuse 60 A ══ stud J14 ── R1 0.5 mΩ ── VNODE ── LOAD+ lug
+                     ├─ stud J1 ══ MIDI fuse 40 A ══ stud J14 ── R1 0.5 mΩ ── VNODE ── LOAD+ lug
 BATT+ voltage sense ─┘                                                          │
                                                                     load bank 0.1 Ω (off-board)
                                                                                 │
@@ -41,7 +42,7 @@ relay and F1, as before.
 ## Calculations
 
 **Pulse current.** Loop resistance = load + battery + everything else. With a healthy 12 mΩ
-battery, 0.5 mΩ shunt, ~1 mΩ fuse, ~2 mΩ MOSFET and ~4 mΩ of leads and contacts:
+battery, 0.5 mΩ shunt, ~1 mΩ fuse, ~1 mΩ MOSFET and ~4 mΩ of leads and contacts:
 
 - 2 × 0.2 Ω (0.100 Ω): 12.7 V / 0.120 Ω ≈ **106 A**
 - 3 × 0.25 Ω (0.083 Ω): 12.7 V / 0.103 Ω ≈ **123 A**
@@ -52,56 +53,48 @@ converter (3.8 V minimum) rides through.
 **Pulse energy.** 110 A × 11 V × 0.1 s ≈ 120 J per test, almost all of it in the load bank. If
 firmware hangs with the pin high, the hardware one-shot still ends the pulse at ~220 ms (≈ 270 J).
 
-**Copper.** A 100 ms pulse is too short for the usual steady-state trace tables, so the limit is
-adiabatic heating: ΔT = I²·ρ·t / (A²·c). The narrowest pour in the loop is 9 mm wide on both
-layers of 2 oz copper (A = 1.26 mm²): ΔT ≈ 120² × 1.7e-8 × 0.1 / ((1.26e-6)² × 3.45e6) ≈ **4.5 °C
-per pulse**. Firmware enforces 30 s between tests, so it never accumulates.
+**Copper.** Solved on the finished board by `tools/check_power.py`: 0.41 mΩ in the whole pulse loop, 5.9 W
+during a 120 A pulse, and the hottest copper warms about 8–12 °C per pulse. Firmware enforces 30 s between tests,
+so it never accumulates.
 
-**MOSFET (IRLB3034).** Rated 195 A (package limit), 1.4 mΩ typical at 10 V gate drive.
-Conduction loss 120² × 2 mΩ ≈ 29 W for 0.1 s = 2.9 J. Switching 120 A × 12 V over ~10 µs adds
-about 7 mJ per edge.
+**MOSFET (IRL40SC228).** 0.5 mΩ typical, 0.65 mΩ maximum at 10 V gate drive, 360 A package limit.
+Conduction loss is under 15 W for 0.1 s, about 1.4 J. R12 = 220 Ω switches the current over roughly
+5–20 µs, which costs about 13 mJ or less per edge and stays inside the datasheet's 100 µs safe-area curve.
 
-**Shunt.** 120² × 0.5 mΩ = 7.2 W for 0.1 s = 0.72 J in a 3 W part. Signal at 110 A is 55 mV,
+**Shunt.** 120² × 0.5 mΩ = 7.2 W for 0.1 s = 0.72 J in a 9 W part. Signal at 110 A is 55 mV,
 inside the INA226's ±81.9 mV range; current resolution is 5 mA.
 
-**Turn-off energy.** Battery leads (~1 µH) store ½·L·I² ≈ 7 mJ at 120 A. C18 absorbs it with a
-rise of about 1 V (ΔV ≈ E / (C·V)); the TVS D3 is the backstop. The load leads' energy circulates
-through D2.
+**Turn-off energy.** Battery leads (~1 µH) store ½·L·I² ≈ 7 mJ at 120 A. If all of it went into C18 (100 µF), the
+supply node would rise from 12.7 V to about 17.5 V. C18 is an ordinary electrolytic, so its internal resistance adds a
+short spike on top; the TVS D3 limits that, but its clamp voltage at full current (32.4 V) is about the buck
+converter's 32 V limit, so there is little margin if the leads are long. Keep the battery pigtail to about 30 cm, and
+measure this on the first pulse (check 5 below). The load leads' energy circulates through D2.
 
 **Accuracy.** The voltage step is now 110 A × 15 mΩ ≈ 1.6 V instead of 0.18 V, against the same
 1.25 mV resolution, so resolution and noise matter about nine times less than on rev A. The
-ground-return error also shrinks: the MOSFET source is 5 mm from the BATT− lug (≈ 0.05 mΩ of
+ground-return error also shrinks: the MOSFET source is next to the BATT− lug (0.06 mΩ of
 copper) instead of crossing the board. Lead and contact resistance between the lugs and the
 battery is still included in the reading and is still removed with the `lead` setting.
 
-**Fuse.** A 0.1 s pulse at 120 A is 200 % of a 60 A fuse. MIDI-type fuses are slow at 200 %
-(typically one to tens of seconds to open), so normal pulses use a small fraction of the fuse's
-melting energy. A shorted MOSFET leaves 100+ A flowing continuously, which opens the fuse; until
-it does, the load bank is absorbing over 1 kW.
+**Fuse.** 120 A is 300 % of a 40 A fuse. Littelfuse's table for the 498 series gives at least 0.5 s at 300 %,
+five times the pulse. A shorted MOSFET leaves about 106 A flowing, which most likely opens it
+within 30 s, though the table only guarantees under 100 s; until it does, the load bank is absorbing over 1 kW.
+With three 0.25 Ω resistors the fault current is about 123 A and the table guarantees 15 s. A 60 A fuse (the earlier choice) could take up to a
+few minutes there.
 
 ## Check before trusting it
 
-1. **Fuse time-current curve.** I did not read a datasheet curve for a specific 60 A MIDI fuse.
-   Confirm that the one you buy takes well over 1 s to open at 120 A (so pulses do not age it) and
-   opens within a few tens of seconds at 100 A (so a stuck MOSFET is cleared). If pulses blow it,
-   go to 70 or 80 A.
+1. **Fuse brand.** The numbers above are for the Littelfuse 498 series (0498040.M). If you buy another
+   brand, check its table for the same two points: at least 0.5 s at 120 A (300 %), and no more than 100 s at 80 A (200 %).
 2. **Load resistor pulse rating.** 100 W aluminium-housed wirewound resistors normally tolerate
    short overloads of this size, but check the pulse/overload figure for the exact part: each of
    two resistors sees about 600 W for 0.1 s (60 J).
-3. **MOSFET stock.** Infineon IRLB3034PBF was low at LCSC when I checked. It is a hand-soldered
-   part, so buying genuine ones from Digi-Key or Mouser is fine. Avoid unbranded clones at this
-   current.
-4. **Fuse height.** The fuse body is thicker than its blades, so each stud needs an M5 nut under
-   the fuse as a spacer (bolt from below, nut, fuse, ring terminal, washer, lock nut).
+3. **Fuse height.** The fuse body hangs 4 mm below its blades, so each stud needs a brass M5 nut (4.7 mm)
+   under the fuse as a spacer (bolt from below, nut, fuse, ring terminal, washer, lock nut).
+4. **One-shot timeout.** Before connecting a battery, do check 1 in [review_response.md](review_response.md#still-to-be-checked-on-a-real-board).
 5. **First power-up.** Do the first pulses with a current clamp or scope on the load lead and a
-   bench supply or a known-good battery, and feel the load bank, fuse and MOSFET for warmth.
-6. **MOSFET legs.** The copper around the MOSFET is not the limit: simulated on the real pours, the whole
-   board's copper dissipates about 7.5 W during a 106 A pulse (0.75 J per pulse), which warms it by
-   roughly 2 °C, and the short neck at the drain pin stays within a fraction of a degree of the copper
-   around it. The narrowest conductor is the MOSFET's own drain and source legs, which I estimate warm
-   by 20–40 °C for the 100 ms of a pulse and cool in between (the IRLB3034 package is rated 195 A
-   continuous). Push the MOSFET fully down onto the board before soldering so the legs are as short
-   as possible, and fill the holes completely with solder.
+   bench supply or a known-good battery. Put a scope on C18 and confirm it stays under 32 V at turn-off. Check the load bank, fuse and MOSFET temperatures
+   (`status` prints the four on-board sensors).
 
 ## What you gain and what it costs
 
@@ -110,6 +103,10 @@ connections that a 12 A pulse can miss, and the larger voltage step makes each r
 noisy. It is still not an Auto Meter replacement in one respect: there is no charge-and-retest
 logic or CCA estimate, only resistance, voltage, a charge estimate and a verdict.
 
-The price is a hotter, higher-energy fault case. With rev A a stuck MOSFET dissipates 144 W in
-the resistor; with rev B it is over 1 kW until the fuse opens. Mount the load bank on metal, away
-from anything that burns, and fit the thermostat (it is required on this board).
+The price is a hotter, higher-energy fault case. In the 12 A build a stuck MOSFET dissipates 144 W in
+the resistor; here it is over 1 kW until the fuse opens. Mount the load bank on metal, away
+from anything that burns, and unplug the battery if the LED flashes fast red.
+
+The J13 thermostat (required on this board) only cuts the gate drive. It stops a firmware fault that keeps
+firing pulses, but **not** a shorted MOSFET; only the fuse stops that. The 12 A build uses a series thermal cut-off
+instead, because its fuse would never open; an equivalent for 120 A is not a cheap part.

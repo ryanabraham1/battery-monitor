@@ -1,6 +1,6 @@
 """Generate the 3D-printable enclosure parts as STL files in case/.
 
-    pip install manifold3d numpy pillow matplotlib
+    pip install "manifold3d<4" cadquery numpy scipy pillow matplotlib
     python tools/gen_case.py
 
 Parts (all print without supports, flat face on the bed, in the orientation they are saved):
@@ -10,29 +10,35 @@ Parts (all print without supports, flat face on the bed, in the orientation they
     pi_tray.stl     open tray for the Raspberry Pi + CAN HAT
 
 Four #10-32 x 5/8 in screws go up through the base and the PCB and self-tap into posts in the lid.
-All positions come from the board layout (tools/gen_pcb.py); PCB y runs downward, so
-case y = 80 - pcb y.
+All positions are read from the board file, so the openings follow the layout. PCB y runs downward, so
+case y = 90 - pcb y. The collision check uses the real 3D shapes of the lugs, bolts, fuse, plugs and wires.
 """
 import os
 import struct
 import sys
 
 import numpy as np
+
+sys.path.insert(0, os.path.dirname(__file__))
+import boardfile
+import check_fit
+import design
 from manifold3d import CrossSection, FillRule, Manifold, OpType, set_circular_segments
 
 set_circular_segments(48)
 OUT = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "case"))
 
 # ---- board ----
-BW, BH, PCB_T = 100.0, 80.0, 1.6
-HOLES = [(3.5, 3.5), (96.5, 3.5), (3.5, 76.5), (96.5, 76.5)]
+BW, BH, PCB_T = 100.0, 90.0, 1.6
+PL = boardfile.placement(boardfile.load())
+HOLES = [PL[h][:2] for h in ("H1", "H2", "H3", "H4")]
 
 # ---- enclosure parameters (mm) ----
 GAP = 0.6         # PCB edge to inner wall
 WALL = 2.4
 FLOOR = 2.0
 STANDOFF = 6.0    # room under the PCB for through-hole leads and the M4 nuts/screw heads
-HEAD_ROOM = 27.0  # above the PCB: the TO-220 (~20) and the M5 fuse studs (~19) are the tallest
+HEAD_ROOM = 21.0  # above the PCB: the M5 fuse studs (17.4) and the relay (15.7) are the tallest
 TOP = 2.0
 LIP = 2.0         # shiplap height between base and lid
 FIT = 0.25        # clearance on mating faces
@@ -79,18 +85,20 @@ def text(s, x, y, size, depth, z_top, halign="center"):
 
 
 # ---- openings shared by base lip and lid: (wall, centre along wall in PCB coords, width, z below PCB top, z above) ----
+X = {k: v[0] for k, v in PL.items()}
+Y = {k: v[1] for k, v in PL.items()}
 OPENINGS = [
-    ("bottom", 41.0, 13.0, 2.4, 6.0),    # USB-C: the plug overmold has to pass through the wall
-    ("bottom", 58.57, 17.0, 0.4, 14.2),  # RJ45 J9
-    ("bottom", 81.07, 17.0, 0.4, 14.2),  # RJ45 J10
-    ("left", 10.0, 11.0, 0.0, 11.0),     # BATT- (sized for 6-8 AWG)
-    ("left", 27.0, 11.0, 0.0, 11.0),     # BATT+
-    ("left", 43.0, 5.0, 0.0, 7.0),       # thermostat lead (J13)
-    ("right", 13.0, 9.5, 0.0, 9.5),      # CHG+
-    ("right", 30.0, 9.5, 0.0, 9.5),      # CHG-
-    ("right", 52.0, 12.0, 0.0, 5.0),     # PN532 6-wire lead
-    ("top", 33.0, 11.0, 0.0, 11.0),      # LOAD-
-    ("top", 57.0, 11.0, 0.0, 11.0),      # LOAD+
+    ("bottom", X["J8"], 13.4, 2.4, 6.0),            # USB-C: the plug overmold has to pass through the wall
+    ("bottom", X["J9"] + 3.57, 17.0, 0.4, 14.2),    # RJ45
+    ("bottom", X["J10"] + 3.57, 17.0, 0.4, 14.2),
+    ("left", Y["J2"], 11.0, 0.0, 11.0),             # BATT- (6 AWG with heat-shrink)
+    ("left", Y["J1"], 11.0, 0.0, 16.0),             # BATT+: this lug sits on top of the fuse blade, 5 mm up
+    ("left", Y["J13"], 7.0, 0.0, 14.0),             # thermostat lead
+    ("right", Y["J3"], 9.5, 0.0, 9.5),              # CHG+
+    ("right", Y["J4"], 9.5, 0.0, 9.5),              # CHG-
+    ("right", Y["J11"] + 6.25, 16.0, 0.0, 14.0),    # PN532 6-wire lead
+    ("top", X["J6"], 11.0, 0.0, 11.0),              # LOAD-
+    ("top", X["J5"], 11.0, 0.0, 11.0),              # LOAD+
 ]
 
 
@@ -149,28 +157,30 @@ def node_lid():
         - box(-GAP + FIT, BW + GAP - FIT, -GAP + FIT, BH + GAP - FIT, Z_PCB_TOP - 2, Z_PCB_TOP + LIP + FIT + 1)
     m -= opening_cuts()
     # top face: LED window, fuse window, BOOT / RESET poke holes
-    m -= pbox(18.8, 26.0, 34.4, 39.7, Z_LID_IN - 1, Z_TOP + 1)   # window over the three status LEDs
-    m -= pbox(17.0, 35.0, 21.5, 32.5, Z_LID_IN - 1, Z_TOP + 1)   # window over the bolt-down fuse
-    m -= pcyl(30.0, 56.0, 3.6, Z_LID_IN - 1, Z_TOP + 1)
-    m -= pcyl(30.0, 64.0, 3.6, Z_LID_IN - 1, Z_TOP + 1)
+    m -= pbox(X["D8"] - 2, X["D10"] + 2, Y["D8"] - 2.3, Y["D8"] + 2.3, Z_LID_IN - 1, Z_TOP + 1)   # the three status LEDs
+    fx = (X["J1"] + X["J14"]) / 2
+    m -= pbox(fx - 9, fx + 9, Y["J1"] - 6.5, Y["J1"] + 6.5, Z_LID_IN - 1, Z_TOP + 1)              # the bolt-down fuse
+    for sw in ("SW1", "SW2"):                                                                     # RESET, BOOT: poke with a pen
+        m -= pcyl(X[sw], Y[sw], 3.6, Z_LID_IN - 1, Z_TOP + 1)
     d = 0.6
-    for s, x, py, size, al in [("BATT −", 3, 10, 4.2, "left"), ("BATT +", 3, 18.5, 4.2, "left"),
-                               ("CHG +", 97, 13, 4.2, "right"), ("CHG −", 97, 30, 4.2, "right"),
-                               ("LOAD −", 33, 4.5, 4.0, "center"), ("LOAD +", 57, 4.5, 4.0, "center"), ("FUSE 60A", 46, 27, 3.6, "left"),
-                               ("USB", 41, 75.5, 3.6, "center"), ("CAN", 58.57, 75.5, 3.6, "center"),
-                               ("CAN", 81.07, 75.5, 3.6, "center"), ("NFC", 97, 52, 3.6, "right"),
-                               ("BOOT", 33.5, 56, 3.0, "left"), ("RST", 33.5, 64, 3.0, "left"),
-                               ("TSW", 3, 43, 3.0, "left"), ("FRC BATTERY IR NODE 120A", 52, 47, 4.4, "center")]:
+    fuse = "40A" if design.BUILD == "120A" else "30A"
+    for s, x, py, size, al in [("BATT −", 3, Y["J2"], 4.2, "left"), ("BATT +", 3, Y["J1"] - 9.5, 4.2, "left"),
+                               ("CHG +", 97, Y["J3"], 4.2, "right"), ("CHG −", 97, Y["J4"], 4.2, "right"),
+                               ("LOAD −", X["J6"] - 1, 5, 4.0, "center"), ("LOAD +", X["J5"] + 2, 5, 4.0, "center"), ("FUSE " + fuse, fx + 11, Y["J1"], 3.6, "left"),
+                               ("USB", X["J8"], BH - 3.5, 3.6, "center"), ("CAN", X["J9"] + 3.57, BH - 4.5, 3.6, "center"),
+                               ("CAN", X["J10"] + 3.57, BH - 4.5, 3.6, "center"), ("NFC", 97, Y["J11"] + 6.25, 3.6, "right"),
+                               ("BOOT", X["SW2"] + 3.5, Y["SW2"], 3.0, "left"), ("RST", X["SW1"] - 3.2, Y["SW1"] - 4, 2.6, "right"),
+                               ("TSW", 3, Y["J13"], 3.0, "left"), ("FRC BATTERY IR NODE " + design.BUILD, 53, 66, 4.4, "center")]:
         m -= text(s, x, BH - py, size, d, Z_TOP, al)
     return m
 
 
 def pcb_mock():
-    """Board plus boxes for the tall parts, used only to check that nothing collides with the case."""
+    """Board, every part on it and everything bolted or plugged on, used only to check that nothing collides with the case."""
     z = Z_PCB_TOP
     parts = [pbox(0, BW, 0, BH, z - PCB_T, z)]
     slab_top = pbox(0, BW, 0, BH, z, z + 3.5)               # generic SMT height everywhere
-    slab_bot = pbox(0, BW, 0, BH, z - PCB_T - 4.5, z - PCB_T)  # leads and nuts underneath
+    slab_bot = pbox(0, BW, 0, BH, z - PCB_T - 3.5, z - PCB_T)  # through-hole leads underneath
     for hx, hy in HOLES:
         k = pbox(hx - 4.85, hx + 4.85, hy - 4.85, hy + 4.85, 0, 60)
         k += pbox(-1 if hx < 50 else hx - 4.85, hx + 4.85 if hx < 50 else BW + 1,
@@ -178,20 +188,8 @@ def pcb_mock():
         slab_top -= k
         slab_bot -= k
     parts += [slab_top, slab_bot]
-    parts.append(pbox(67.2, 80.4, 4.2, 33.7, z, z + 16.0))      # relay
-    parts.append(pbox(15.0, 37.0, 20.8, 33.2, z + 3.0, z + 14.0))   # MIDI fuse body on its spacer nuts
-    parts.append(pbox(18.6, 23.5, 4.7, 15.3, z, z + 20.5))      # TO-220
-    parts.append(pbox(59.9, 67.1, 15.3, 24.7, z, z + 8.5))      # bulk capacitor
-    for x in (11, 41):
-        parts.append(pcyl(x, 27, 12.0, z, z + 19.5))            # M5 fuse studs with nuts and lug
-    for c in (58.57, 81.07):
-        parts.append(pbox(c - 8.0, c + 8.0, 62.5, 80.0, z, z + 13.6))   # RJ45
-    parts.append(pbox(36.5, 45.5, 72.6, 80.0, z, z + 3.4))      # USB-C
-    for x, py in [(11, 10), (33, 10), (57, 10), (91, 13), (91, 30)]:
-        parts.append(pcyl(x, py, 10.0, z, z + 9.0))             # M4 lug + screw head / nut
-    parts.append(pbox(85.95, 92.8, 43.0, 61.5, z, z + 11.0))    # PN532 JST-XH (J11) + plug
-    parts.append(pbox(35.0, 43.5, 41.6, 48.4, z, z + 11.0))     # JST-XH + plug (thermostat)
-    parts.append(pbox(3.2, 11.9, 37.2, 40.8, z, z + 9.0))       # UART header
+    for solids in check_fit.assembly(PL).values():
+        parts += [m.translate([0, BH, z]) for m in solids]
     return parts
 
 

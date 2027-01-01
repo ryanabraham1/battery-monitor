@@ -1,6 +1,6 @@
 # Setup guide: from boxes of parts to a working pit system
 
-**This is the rev B (120 A pulse) branch.** What changed from rev A and why is in
+**This is the 120 A build (PCB rev C).** How it differs from the 12 A build is in
 [rev_b_120A.md](rev_b_120A.md); read its "Check before trusting it" list before the first pulse.
 
 Nothing here has been run on real hardware yet. The firmware compiles and the hub passes its
@@ -27,11 +27,12 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | Item | Qty | Notes | ~USD |
 |---|---|---|---|
 | Assembled PCB from PCBWay | 1 | `fab/` files; see README for ordering | 30–45 |
-| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, MOSFET, RJ45 ×2, headers | (in BOM) |
-| Bolt-down **MIDI fuse, 60 A**, 32 V or higher (30 mm hole spacing) | 1 | Plus a spare. Bolts across the two M5 studs on the board | 3–5 |
-| M5 × 20 bolts, 2 plain nuts + 1 lock nut each, washers | 2 sets | Fuse studs: bolt from below, nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 1 |
+| Hand-solder parts for the PCB | 1 set | The "hand-solder / THT" rows in `fab/ir_node_BOM_full.csv`: relay, RJ45 ×2, JST-XH ×2, headers | (in BOM) |
+| Bolt-down **MIDI fuse, 40 A**, 32 V, Littelfuse 498 series (30 mm hole spacing) | 1 | Plus a spare. Bolts across the two M5 studs on the board | 3–5 |
+| M5 × 20 hex bolts, each with a **brass M5 nut (4.7 mm thick)**, a lock nut and 2 washers | 2 sets | Fuse studs: washer and bolt from below, brass nut, fuse, (ring terminal on the BATT+ stud), washer, lock nut | 2 |
+| Heat-shrink tube | – | Over the barrel of every ring terminal | 1 |
 | Load resistor, **0.2 Ω 100 W**, aluminium-housed | 2 | Wired in parallel (0.1 Ω, about 105 A). Use three 0.25 Ω instead for about 120 A. Bolt them to a metal plate | 12–20 |
-| Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse | 2 |
+| Thermostat, **normally closed**, opens at 70–80 °C (KSD9700 or KSD301 style) | 1 | Required. Bolted or epoxied to the load resistor and plugged into J13; without it the node cannot fire a pulse. It does **not** stop a shorted MOSFET; in this build the fuse does | 2 |
 | JST-XH 2-pin plug with leads | 1 | For the thermostat | 0.50 |
 | Anderson SB50 housing + 6 AWG contacts | 1 | Mates the battery | 5 |
 | Anderson SB50 housing + 10–12 AWG contacts | 1 | Mates the charger | 4 |
@@ -39,7 +40,7 @@ Prices are rough single-quantity figures from typical hobby suppliers, not quote
 | 8 AWG wire | ~0.6 m | Node to load bank and between the resistors | 3 |
 | 10–12 AWG wire, red and black | ~0.3 m each | Charger pigtail | 2 |
 | Ring terminals: 6 AWG with M5 hole (1), 6 AWG M4 (1), 8 AWG M4 (2 + resistor ends), 10–12 AWG M4 (2) | 1 set | BATT+ goes on the M5 fuse stud; everything else is M4 | 5 |
-| M4 × 10 screws, nuts, lock washers | 5 each | Bolt the ring terminals to the PCB pads | 1 |
+| M4 × 16 hex bolts, lock nuts, washers | 5 sets | Bolt the ring terminals to the PCB pads | 1 |
 | #10-32 × 5/8 in screws | 4 | Case: up through base and PCB into the lid | 0.50 |
 | Screws to mount the case and resistor plate | a few | Up to M4 through the case ears | 0.50 |
 | Ethernet patch cable (Cat5e or better) | 1 | To the next node or the hub. Length to suit; keep the whole chain under ~50 m | 2 |
@@ -90,13 +91,16 @@ PETG or ASA is better than PLA near a charger. `node_lid.stl` is already saved u
    | CHG+ / CHG− | SB50 that mates the **charger** | 10–12 AWG |
    | LOAD+ / LOAD− | the load bank (resistors in parallel) | 8 AWG |
 
-   Fuse studs: M5 bolt up from under the board, a plain nut tightened onto the pad, then the
+   Fuse studs: M5 bolt up from under the board, a brass nut tightened onto the pad, then the
    fuse, then (on the BATT+ stud) the battery ring terminal, washer and lock nut. The nut under
-   the fuse is a spacer so the fuse body clears the board.
+   the fuse is a spacer so the fuse body clears the board; use brass, it carries the current.
+
+   Slide heat-shrink over every ring-terminal barrel, and run each wire straight out to its slot. The 3D view
+   `renders/3d_assembled.png` shows the lugs, bolts and wires in place.
 
    Polarity matters. The board has reverse-polarity protection on its own electronics, but a
    reversed battery with a charger attached is still a short through the charger.
-4. Bolt the 60 A fuse on last.
+4. Bolt the 40 A fuse on last.
 5. **Thermostat (required).** Fix it to the body of the load resistor and plug it into J13. It sits in
    series with the MOSFET's gate supply: if the resistor overheats it opens and no pulse can fire.
    With nothing plugged into J13 every test fails with "pulse current too low". R11 next to J13 is
@@ -114,7 +118,7 @@ pio run -t upload
 pio device monitor
 ```
 
-If the upload can't find the board, hold BOOT, tap RESET, release BOOT, and try again.
+BOOT and RESET are only for flashing; nothing in normal use needs them. If the upload can't find the board, hold BOOT, tap RESET, release BOOT, and try again.
 
 In the monitor, type `help`. The settings that matter:
 
@@ -122,7 +126,7 @@ In the monitor, type `help`. The settings that matter:
 |---|---|
 | `id 3` | CAN id, 1–31. **Every node needs a different one.** |
 | `test` | Run an IR test now |
-| `status` | Readings, detected hardware, last result |
+| `status` | Readings, four board temperatures, detected hardware, last result |
 | `lead 2.4` | Milliohms to subtract for your pigtail (below) |
 | `auto 30` | Retest every N minutes while a battery is connected (0 = only on arrival / on command) |
 | `settle 5` | Seconds to rest after disconnecting the charger before the pulse |
@@ -133,6 +137,10 @@ contacts between the pads and the battery are included in the reading. Estimate 
 with `lead`: 6 AWG is about 1.3 mΩ per metre (8 AWG: 2.1), both conductors count, plus roughly
 0.2 mΩ per SB50 contact. A 30 cm 6 AWG pigtail is about 0.6 m × 1.3 + 0.4 ≈ 1.2 mΩ. If you have a tester you
 trust, measure one battery with both and adjust `lead` until they agree.
+
+**Temperature.** If the shunt, the battery stud or the charger fuse and relay pass 85 °C, the node disconnects the
+charger and refuses to pulse until all are below 65 °C, and the hub page says so. The usual cause is a loose bolt.
+If a sensor itself fails, the node refuses to test and the hub says so; `status` shows which one reads −128.
 
 **LED colours.** There are three LEDs (red, green, blue) side by side; "yellow" is red and
 green lit together, "cyan" is green and blue, and so on.
@@ -221,9 +229,10 @@ appears in the history table under its tag number, where Rename gives it a name.
 
 | Id | Direction | Bytes |
 |---|---|---|
-| `0x100 + id` | node → hub, 1 Hz | state, flags, voltage mV (u16), current ×10 mA (i16, + = discharge), reserved (0x80), MOSFET °C (i8) |
+| `0x100 + id` | node → hub, 1 Hz | state, flags, voltage mV (u16), current ×10 mA (i16, + = discharge), hottest of shunt / battery stud / charger path °C (i8), MOSFET °C (i8); −128 = sensor open, 127 = shorted or very hot |
 | `0x180 + id` | node → hub, on change and every 5 s (only sent meaningfully with an NFC reader) | tag UID length (0 = none), then up to 7 UID bytes |
-| `0x200 + id` | node → hub, 3× after each test | IR ×0.01 mΩ (u16, 0xFFFF = failed), open volts mV (u16), loaded volts mV (u16), pulse current in whole amps (u8; error code if failed), sequence number (u8) |
+| `0x200 + id` | node → hub, 3× after each test | IR ×0.01 mΩ (u16, 0xFFFF = failed), open volts mV (u16), loaded volts mV (u16), pulse current (u8: whole amps from a 120 A build, tenths of an amp from a 12 A build; error code if failed), sequence number (u8) |
 | `0x080 + id`, or `0x080` for all | hub → node | command: 1 test, 2 charger (byte 1: 1 = hold disconnected, 0 = normal), 3 blink LED, 4 clear fault |
 
+Flag bit `0x80` is set by a 120 A build. The hub uses it to scale the pulse current, so both builds can share one bus.
 State, flag and error values are in `firmware/include/config.h`.

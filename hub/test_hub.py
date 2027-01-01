@@ -42,7 +42,7 @@ def main():
     assert len(st["nodes"]) == 1 and st["nodes"][0]["id"] == 3, st
     n = st["nodes"][0]
     assert n["online"] and n["state"] == "charging" and abs(n["volts"] - 13.15) < 1e-6 and abs(n["amps"] + 4.2) < 1e-6, n
-    assert n["uid"] == "station-3" and n["t_fet"] == 27, n
+    assert n["uid"] == "station-3" and n["t_fet"] == 27 and n["t_copper"] == 31 and not n["hot"] and not n["sensor_open"], n
 
     post("/api/name", {"uid": "station-3", "name": "Battery 7"})
     post("/api/cmd", {"node": 3, "cmd": "test"})
@@ -65,6 +65,9 @@ def main():
     time.sleep(0.6)
     st = get("/api/state")
     assert st["batteries"][0]["tests"] == 2 and "load resistor" in st["nodes"][0]["last_error"], st
+    node.flags |= irhub.FLAG_SENSOR
+    time.sleep(1.3)
+    assert get("/api/state")["nodes"][0]["sensor_open"]
 
     csv = urllib.request.urlopen("http://127.0.0.1:%d/api/export.csv" % PORT).read().decode()
     assert csv.count("\n") == 4 and "Battery 7" in csv, csv
@@ -74,8 +77,8 @@ def main():
     except urllib.error.HTTPError as e:
         assert e.code == 400
     assert irhub.charge_percent(12.2) == 50 and irhub.charge_percent(11.0) == 0
-    # optional NFC reader: results follow the tag instead of the station
-    tagged = SimNode(can.Bus(interface="virtual", channel="t"), 4, uid=bytes.fromhex("04A1B2C3D4E5F6"))
+    # optional NFC reader: results follow the tag instead of the station. This node is a 12 A build on the same bus.
+    tagged = SimNode(can.Bus(interface="virtual", channel="t"), 4, uid=bytes.fromhex("04A1B2C3D4E5F6"), build=12)
     threading.Thread(target=tagged.run, daemon=True).start()
     time.sleep(1.5)
     post("/api/cmd", {"node": 4, "cmd": "test"})
@@ -83,6 +86,12 @@ def main():
     st = get("/api/state")
     assert [n["uid"] for n in st["nodes"]] == ["station-3", "04A1B2C3D4E5F6"], st["nodes"]
     assert any(b["uid"] == "04A1B2C3D4E5F6" and b["tests"] == 1 for b in st["batteries"]), st["batteries"]
+    hist = get("/api/history?uid=04A1B2C3D4E5F6")
+    assert abs(hist[0]["i_pulse"] - 12.3) < 1e-6, hist
+    # a result heard before any status frame (hub just restarted): current unknown, resistance still logged
+    hub.handle(irhub.ID_RESULT, 9, bytes([0x28, 0x05, 0, 0x30, 0, 0x2F, 112, 1]))
+    row = get("/api/history?uid=station-9")[0]
+    assert row["i_pulse"] is None and abs(row["ir_mohm"] - 13.2) < 1e-6, row
     print("hub test passed")
 
 

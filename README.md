@@ -1,10 +1,10 @@
-# FRC Battery IR Monitor Node — hardware rev B (120 A pulse)
+# FRC Battery IR Monitor Node — 120 A build (PCB rev C)
 
 An inline node that sits between a charger and a 12 V FRC battery (charger → node → battery).
 It measures internal resistance with a ~110 A / 100 ms pulse
 load, and reports to a pit hub over wired CAN. No Wi-Fi or Bluetooth is used.
 
-![3D render of the top of the board](renders/3d_top.png)
+![3D render of the board with lugs, fuse, plugs and wires fitted](renders/3d_assembled.png)
 
 **Status:** schematic and layout are complete (ERC and DRC clean) and ready to order. Node
 firmware, the Raspberry Pi hub software and printable cases are included. Nothing has been built
@@ -13,26 +13,35 @@ or tested on real hardware yet: the firmware compiles and the hub passes a simul
 - **[docs/BOM.md](docs/BOM.md): everything to buy, with purchase links.**
 - **[docs/setup.md](docs/setup.md): full shopping list (including the Pi and CAN HAT), assembly,
   flashing, hub install, CAN wiring.** Start here.
-- [docs/rev_b_120A.md](docs/rev_b_120A.md): what rev B changes from rev A (the `main` branch), its
+- [docs/requirements.md](docs/requirements.md): ranges, resolution, currents, fuse, temperatures, stack-up and impedance.
+- [docs/review_response.md](docs/review_response.md): the outside design review, comment by comment, and what rev C changed.
+- [docs/rev_b_120A.md](docs/rev_b_120A.md): how the 120 A build differs from the 12 A build (the `main` branch), its
   calculations, and what to check before the first pulse.
-- [docs/design.md](docs/design.md): rev A calculations, parts that differ from the original brief, open questions.
+- [docs/design.md](docs/design.md): 12 A build calculations, parts that differ from the original brief, open questions.
 
 ## Board at a glance
 
-- 100 × 80 mm, 2 layers, 2 oz copper, four #10 mounting holes (0.196 in)
+- 100 × 90 mm, 4 layers (2 oz outside, 1 oz inside), unbroken ground plane, four #10 mounting holes (0.196 in)
 - ESP32-S3 (radio unused), INA226 current/voltage monitor with a 0.5 mΩ Kelvin-sensed shunt
 - Charger relay on its normally-closed contact, so an unpowered node leaves the charger connected, with its own 10 A fuse
 - Pulse-load MOSFET with a hardware one-shot that cuts the load after ~220 ms even if firmware hangs
 - Two RJ45 jacks for daisy-chained CAN, USB-C for flashing and serial, JST-XH socket for an optional PN532 NFC reader
-- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 0.1 Ω load bank) and two M5 studs that carry a 60 A MIDI fuse
+- Bolt-down lug pads for BATT±, CHG±, LOAD± (off-board 0.1 Ω load bank) and two M5 studs that carry a 40 A MIDI fuse
+- Four temperature sensors (MOSFET, shunt, battery stud, charger path); the charger is disconnected if one gets hot
+- The same PCB makes the 12 A build: different R1, fuse, load resistor and `BUILD_A`
+- Nodes of both builds can share one CAN bus and one hub
 
 | Top copper | Bottom copper |
 |---|---|
 | ![Top copper layer](renders/top.png) | ![Bottom copper layer](renders/bottom.png) |
 
-| Component placement | Underside (3D) |
+| Layer 2: ground | Layer 3: 3.3 V and high current |
 |---|---|
-| ![Component placement](renders/place.png) | ![3D render of the bottom](renders/3d_bottom.png) |
+| ![Ground plane](renders/in1.png) | ![Layer 3](renders/in2.png) |
+
+| Bare board, top (3D) | Underside (3D) |
+|---|---|
+| ![Bare board](renders/3d_top.png) | ![3D render of the bottom](renders/3d_bottom.png) |
 
 Full schematic: [hw/ir_node_schematic.pdf](hw/ir_node_schematic.pdf).
 
@@ -51,12 +60,14 @@ Full schematic: [hw/ir_node_schematic.pdf](hw/ir_node_schematic.pdf).
 
 ## Ordering (PCBWay)
 
-1. PCB: upload `fab/ir_node_gerbers.zip`. Options: 2 layers, 100 × 80 mm, 1.6 mm FR-4,
-   **2 oz finished copper**, HASL lead-free or ENIG. Minimum track/space on the board is 0.25/0.20 mm
+1. PCB: upload `fab/ir_node_gerbers.zip`. Options: **4 layers**, 100 × 90 mm, 1.6 mm FR-4,
+   **2 oz outer and 1 oz inner copper**, ENIG (flat pads for the MOSFET and shunt). Layer order: F_Cu, In1_Cu, In2_Cu, B_Cu.
+   Ask for impedance control: USB 90 Ω and CAN 120 Ω on the top layer, widths in
+   [docs/requirements.md](docs/requirements.md#signals-and-stack-up). Minimum track/space on the board is 0.20/0.20 mm
    and the smallest via is 0.3 mm drill in a 0.7 mm pad.
-2. Assembly: turnkey, top side only, 67 SMD placements of 42 part types. Upload
+2. Assembly: turnkey, top side only, 79 SMD placements of 44 part types. Upload
    `fab/pcbway/ir_node_BOM_PCBWay.csv` and `fab/pcbway/ir_node_CPL_PCBWay.csv`.
-   To have PCBWay also fit the through-hole parts (relay, MOSFET, RJ45 ×2, JST-XH ×2, headers),
+   To have PCBWay also fit the through-hole parts (relay, RJ45 ×2, JST-XH ×2, headers),
    upload `ir_node_BOM_PCBWay_with_THT.csv` instead and say so in the order notes.
 3. The BOM lists a manufacturer part number for every line, the LCSC number as a sourcing
    reference, and which lines may be substituted. PCBWay emails about anything it wants to swap:
@@ -75,7 +86,7 @@ are still generated for reference.
 The PCB is one part of the system. The complete list with quantities, notes and rough prices is
 in [docs/setup.md](docs/setup.md#1-everything-to-buy). In short:
 
-- **Per node:** two 0.2 Ω 100 W resistors, normally-closed thermostat, 60 A MIDI fuse, two SB50 connectors, 6, 8 and 10 AWG wire, ring terminals, M4 and M5 hardware,
+- **Per node:** two 0.2 Ω 100 W resistors, normally-closed thermostat, 40 A MIDI fuse, two SB50 connectors, 6, 8 and 10 AWG wire, ring terminals, M4 and M5 hardware,
   an Ethernet patch cable, four #10-32 × 5/8 in screws, printed case
 - **Hub (one per pit):** Raspberry Pi (3B+, 4 or 5), MCP2515 CAN HAT, microSD card, Pi power
   supply, one patch cable cut in half, printed tray
@@ -87,9 +98,14 @@ in [docs/setup.md](docs/setup.md#1-everything-to-buy). In short:
 ## Regenerating
 
 ```
-python tools/gen_sch.py     # schematic from tools/design.py
-python tools/route.py <freerouting.jar>   # place, autoroute, pour
-python tools/gen_fab.py     # BOM, CPL, Gerbers, renders
-python tools/gen_case.py    # case STLs (needs: pip install manifold3d numpy pillow matplotlib)
+python tools/gen_footprints.py            # custom footprints
+python tools/gen_sch.py                   # schematic from tools/design.py (then export the netlist to hw/ir_node.net)
+python tools/gen_models.py                # 3D models, lugs, bolts, wires (pip install cadquery)
+python tools/route.py <freerouting.jar>   # hand-laid copper, autoroute, planes, stitching, silkscreen; rerun if it reports open nets
+python tools/gen_fab.py bom cpl pcbway gerbers renders
+python tools/gen_case.py                  # case STLs (pip install "manifold3d<4" cadquery numpy scipy pillow matplotlib)
+python tools/check_power.py               # resistance, loss and heating of the high-current copper
+python tools/check_fit.py                 # lugs, bolts and plugs: collisions and distance to other nets
+python tools/impedance.py                 # USB and CAN impedance
 python hub/test_hub.py      # hub against a simulated node (needs: pip install python-can)
 ```
